@@ -14,6 +14,7 @@ public interface IAPITestPilotDbContext
     DbSet<ApiEnvironment> Environments { get; }
     DbSet<EnvironmentVariable> EnvironmentVariables { get; }
     DbSet<TestSuite> TestSuites { get; }
+    DbSet<TestScenario> TestScenarios { get; }
     DbSet<TestCase> TestCases { get; }
     DbSet<TestCaseRequest> TestCaseRequests { get; }
     DbSet<TestAssertion> TestAssertions { get; }

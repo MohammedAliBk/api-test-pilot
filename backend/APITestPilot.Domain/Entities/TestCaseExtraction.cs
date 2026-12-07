@@ -9,6 +9,7 @@ namespace APITestPilot.Domain.Entities
         public string VariableName { get; set; } = null!;
         public ExtractionSource Source { get; set; }
         public string Path { get; set; } = null!;
+        public string? FallbackPathsJson { get; set; }
         public bool IsRequired { get; set; } = true;
         public TestCase TestCase { get; set; } = null!;
     }

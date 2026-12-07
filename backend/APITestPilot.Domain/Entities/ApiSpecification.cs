@@ -17,4 +17,5 @@ public class ApiSpecification
     public bool IsActive { get; set; } = true;
     public Project Project { get; set; } = null!;
     public ICollection<Endpoint> Endpoints { get; set; } = new List<Endpoint>();
+    public ICollection<TestRun> TestRuns { get; set; } = new List<TestRun>();
 }

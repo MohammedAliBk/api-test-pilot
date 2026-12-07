@@ -19,6 +19,11 @@ public class TestResult
     public DateTime? StartedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
     public string? ErrorMessage { get; set; }
+    public string? CurlCommand { get; set; }
+    public string? ExtractedVariablesJson { get; set; }
+    public string? ConcurrencyResultJson { get; set; }
+    public string? SkipReason { get; set; }
+    public int AttemptCount { get; set; } = 1;
     public TestRun TestRun { get; set; } = null!;
     public TestCase TestCase { get; set; } = null!;
     public ICollection<AssertionResult> AssertionResults { get; set; } = new List<AssertionResult>();

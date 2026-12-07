@@ -17,7 +17,7 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -525,10 +525,18 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(30)");
 
+                    b.Property<string>("ConcurrencyConfigJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(3)")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("DelayBeforeMs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -557,6 +565,9 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                     b.Property<byte>("Priority")
                         .HasColumnType("tinyint");
 
+                    b.Property<string>("RetryPolicyJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
@@ -566,7 +577,7 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(30)");
 
-                    b.Property<Guid>("TestSuiteId")
+                    b.Property<Guid>("TestScenarioId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -576,9 +587,9 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EndpointId");
 
-                    b.HasIndex("TestSuiteId", "IsEnabled");
+                    b.HasIndex("TestScenarioId", "IsEnabled");
 
-                    b.HasIndex("TestSuiteId", "SortOrder")
+                    b.HasIndex("TestScenarioId", "SortOrder")
                         .IsUnique();
 
                     b.ToTable("TestCases", null, t =>
@@ -600,8 +611,13 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<string>("FallbackPathsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("IsRequired")
-                        .HasColumnType("bit");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("Path")
                         .IsRequired()
@@ -688,13 +704,27 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<int>("AttemptCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("ConcurrencyResultJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CurlCommand")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("DurationMilliseconds")
                         .HasColumnType("int");
 
                     b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExtractedVariablesJson")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RequestBody")
@@ -720,6 +750,10 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("ResponseStatusCode")
                         .HasColumnType("int");
+
+                    b.Property<string>("SkipReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("datetime2(3)");
@@ -762,6 +796,9 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<Guid?>("ApiSpecificationId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2(3)");
 
@@ -797,7 +834,7 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
-                    b.Property<Guid>("TestSuiteId")
+                    b.Property<Guid?>("TestSuiteId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TotalTests")
@@ -809,11 +846,16 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<string>("WarningsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EnvironmentId");
 
                     b.HasIndex("StartedByUserId");
+
+                    b.HasIndex("ApiSpecificationId", "CreatedAt");
 
                     b.HasIndex("Status", "CreatedAt");
 
@@ -824,6 +866,53 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_TestRuns_Status", "[Status] IN ('Queued','Running','Passed','Failed','Cancelled','Error')");
 
                             t.HasCheckConstraint("CK_TestRuns_TriggerType", "[TriggerType] IN ('Manual','Scheduled','Api')");
+                        });
+                });
+
+            modelBuilder.Entity("APITestPilot.Domain.Entities.TestScenario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsParallelSafe")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ScenarioType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TestSuiteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("VariablesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestSuiteId", "SortOrder")
+                        .IsUnique();
+
+                    b.ToTable("TestScenarios", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TestScenarios_ScenarioType", "[ScenarioType] IN ('HappyPath','Boundary','Negative','Security','Concurrency','Validation')");
                         });
                 });
 
@@ -849,6 +938,11 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsParallelSafe")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -859,9 +953,6 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2(3)");
-
-                    b.Property<string>("VariablesJson")
-                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -1053,15 +1144,15 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("APITestPilot.Domain.Entities.TestSuite", "TestSuite")
+                    b.HasOne("APITestPilot.Domain.Entities.TestScenario", "TestScenario")
                         .WithMany("TestCases")
-                        .HasForeignKey("TestSuiteId")
+                        .HasForeignKey("TestScenarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Endpoint");
 
-                    b.Navigation("TestSuite");
+                    b.Navigation("TestScenario");
                 });
 
             modelBuilder.Entity("APITestPilot.Domain.Entities.TestCaseExtraction", b =>
@@ -1107,6 +1198,11 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("APITestPilot.Domain.Entities.TestRun", b =>
                 {
+                    b.HasOne("APITestPilot.Domain.Entities.ApiSpecification", "ApiSpecification")
+                        .WithMany("TestRuns")
+                        .HasForeignKey("ApiSpecificationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("APITestPilot.Domain.Entities.ApiEnvironment", "Environment")
                         .WithMany("TestRuns")
                         .HasForeignKey("EnvironmentId")
@@ -1122,12 +1218,24 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                     b.HasOne("APITestPilot.Domain.Entities.TestSuite", "TestSuite")
                         .WithMany("TestRuns")
                         .HasForeignKey("TestSuiteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ApiSpecification");
 
                     b.Navigation("Environment");
 
                     b.Navigation("StartedByUser");
+
+                    b.Navigation("TestSuite");
+                });
+
+            modelBuilder.Entity("APITestPilot.Domain.Entities.TestScenario", b =>
+                {
+                    b.HasOne("APITestPilot.Domain.Entities.TestSuite", "TestSuite")
+                        .WithMany("Scenarios")
+                        .HasForeignKey("TestSuiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("TestSuite");
                 });
@@ -1161,6 +1269,8 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("APITestPilot.Domain.Entities.ApiSpecification", b =>
                 {
                     b.Navigation("Endpoints");
+
+                    b.Navigation("TestRuns");
                 });
 
             modelBuilder.Entity("APITestPilot.Domain.Entities.Endpoint", b =>
@@ -1207,9 +1317,14 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                     b.Navigation("Results");
                 });
 
-            modelBuilder.Entity("APITestPilot.Domain.Entities.TestSuite", b =>
+            modelBuilder.Entity("APITestPilot.Domain.Entities.TestScenario", b =>
                 {
                     b.Navigation("TestCases");
+                });
+
+            modelBuilder.Entity("APITestPilot.Domain.Entities.TestSuite", b =>
+                {
+                    b.Navigation("Scenarios");
 
                     b.Navigation("TestRuns");
                 });

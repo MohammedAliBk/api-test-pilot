@@ -168,12 +168,32 @@ public sealed class TestSuiteConfiguration : IEntityTypeConfiguration<TestSuite>
         b.Property(x => x.Id).HasDefaultValueSql("NEWSEQUENTIALID()");
         b.Property(x => x.Name).HasMaxLength(160).IsRequired();
         b.Property(x => x.Description).HasMaxLength(1000);
-        b.Property(x => x.VariablesJson).HasColumnType("nvarchar(max)");
+        b.Property(x => x.IsParallelSafe).HasDefaultValue(true);
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)").HasDefaultValueSql("SYSUTCDATETIME()");
         b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");
         b.HasOne(x => x.Project).WithMany(x => x.TestSuites).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.CreatedByUser).WithMany(x => x.CreatedTestSuites).HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.ProjectId, x.Name }).IsUnique();
+    }
+}
+
+public sealed class TestScenarioConfiguration : IEntityTypeConfiguration<TestScenario>
+{
+    public void Configure(EntityTypeBuilder<TestScenario> b)
+    {
+        b.ToTable("TestScenarios", t =>
+        {
+            t.HasCheckConstraint("CK_TestScenarios_ScenarioType", $"[ScenarioType] IN ({EnumSql.InList<ScenarioType>()})");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).HasDefaultValueSql("NEWSEQUENTIALID()");
+        b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Description).HasMaxLength(1000);
+        b.Property(x => x.ScenarioType).HasConversion<string>().HasMaxLength(30).IsUnicode(false).IsRequired();
+        b.Property(x => x.IsParallelSafe).HasDefaultValue(true);
+        b.Property(x => x.VariablesJson).HasColumnType("nvarchar(max)");
+        b.HasOne(x => x.TestSuite).WithMany(x => x.Scenarios).HasForeignKey(x => x.TestSuiteId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TestSuiteId, x.SortOrder }).IsUnique();
     }
 }
 
@@ -189,7 +209,7 @@ public sealed class TestCaseConfiguration : IEntityTypeConfiguration<TestCase>
             t.HasCheckConstraint("CK_TestCases_OnFailure", $"[OnFailure] IN ({EnumSql.InList<OnFailureAction>()})");
         });
         b.Property(x => x.OnFailure).HasConversion<string>().HasMaxLength(20).IsUnicode(false).IsRequired();
-        b.HasIndex(x => new { x.TestSuiteId, x.SortOrder }).IsUnique();
+        b.HasIndex(x => new { x.TestScenarioId, x.SortOrder }).IsUnique();
 
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).HasDefaultValueSql("NEWSEQUENTIALID()");
@@ -197,11 +217,14 @@ public sealed class TestCaseConfiguration : IEntityTypeConfiguration<TestCase>
         b.Property(x => x.Description).HasMaxLength(1000);
         b.Property(x => x.Category).HasConversion<string>().HasMaxLength(30).IsUnicode(false).IsRequired();
         b.Property(x => x.Source).HasConversion<string>().HasMaxLength(30).IsUnicode(false).IsRequired();
+        b.Property(x => x.DelayBeforeMs).HasDefaultValue(0);
+        b.Property(x => x.RetryPolicyJson).HasColumnType("nvarchar(max)");
+        b.Property(x => x.ConcurrencyConfigJson).HasColumnType("nvarchar(max)");
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)").HasDefaultValueSql("SYSUTCDATETIME()");
         b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");
-        b.HasOne(x => x.TestSuite).WithMany(x => x.TestCases).HasForeignKey(x => x.TestSuiteId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.TestScenario).WithMany(x => x.TestCases).HasForeignKey(x => x.TestScenarioId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Endpoint).WithMany(x => x.TestCases).HasForeignKey(x => x.EndpointId).OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(x => new { x.TestSuiteId, x.IsEnabled });
+        b.HasIndex(x => new { x.TestScenarioId, x.IsEnabled });
     }
 }
 
@@ -263,11 +286,14 @@ public sealed class TestRunConfiguration : IEntityTypeConfiguration<TestRun>
         b.Property(x => x.StartedAt).HasColumnType("datetime2(3)");
         b.Property(x => x.CompletedAt).HasColumnType("datetime2(3)");
         b.Property(x => x.ErrorMessage).HasColumnType("nvarchar(max)");
+        b.Property(x => x.WarningsJson).HasColumnType("nvarchar(max)");
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)").HasDefaultValueSql("SYSUTCDATETIME()");
         b.HasOne(x => x.TestSuite).WithMany(x => x.TestRuns).HasForeignKey(x => x.TestSuiteId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.ApiSpecification).WithMany(x => x.TestRuns).HasForeignKey(x => x.ApiSpecificationId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Environment).WithMany(x => x.TestRuns).HasForeignKey(x => x.EnvironmentId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.StartedByUser).WithMany(x => x.StartedTestRuns).HasForeignKey(x => x.StartedByUserId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.TestSuiteId, x.CreatedAt });
+        b.HasIndex(x => new { x.ApiSpecificationId, x.CreatedAt });
         b.HasIndex(x => new { x.Status, x.CreatedAt });
     }
 }
@@ -294,6 +320,11 @@ public sealed class TestResultConfiguration : IEntityTypeConfiguration<TestResul
         b.Property(x => x.StartedAt).HasColumnType("datetime2(3)");
         b.Property(x => x.CompletedAt).HasColumnType("datetime2(3)");
         b.Property(x => x.ErrorMessage).HasColumnType("nvarchar(max)");
+        b.Property(x => x.CurlCommand).HasColumnType("nvarchar(max)");
+        b.Property(x => x.ExtractedVariablesJson).HasColumnType("nvarchar(max)");
+        b.Property(x => x.ConcurrencyResultJson).HasColumnType("nvarchar(max)");
+        b.Property(x => x.SkipReason).HasMaxLength(500);
+        b.Property(x => x.AttemptCount).HasDefaultValue(1);
         b.HasOne(x => x.TestRun).WithMany(x => x.Results).HasForeignKey(x => x.TestRunId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(x => x.TestCase).WithMany(x => x.Results).HasForeignKey(x => x.TestCaseId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.TestRunId, x.TestCaseId }).IsUnique();
@@ -330,6 +361,8 @@ public sealed class TestCaseExtractionConfiguration : IEntityTypeConfiguration<T
         b.Property(x => x.VariableName).HasMaxLength(100).IsRequired();
         b.Property(x => x.Source).HasConversion<string>().HasMaxLength(20).IsUnicode(false).IsRequired();
         b.Property(x => x.Path).HasMaxLength(500).IsRequired();
+        b.Property(x => x.FallbackPathsJson).HasColumnType("nvarchar(max)");
+        b.Property(x => x.IsRequired).HasDefaultValue(true);
         b.HasOne(x => x.TestCase).WithMany(x => x.Extractions).HasForeignKey(x => x.TestCaseId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.TestCaseId, x.VariableName }).IsUnique();
     }

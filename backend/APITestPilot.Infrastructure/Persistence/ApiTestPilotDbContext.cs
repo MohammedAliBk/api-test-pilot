@@ -17,6 +17,7 @@ public sealed class APITestPilotDbContext : DbContext, IAPITestPilotDbContext
     public DbSet<ApiEnvironment> Environments => Set<ApiEnvironment>();
     public DbSet<EnvironmentVariable> EnvironmentVariables => Set<EnvironmentVariable>();
     public DbSet<TestSuite> TestSuites => Set<TestSuite>();
+    public DbSet<TestScenario> TestScenarios => Set<TestScenario>();
     public DbSet<TestCase> TestCases => Set<TestCase>();
     public DbSet<TestCaseRequest> TestCaseRequests => Set<TestCaseRequest>();
     public DbSet<TestAssertion> TestAssertions => Set<TestAssertion>();
