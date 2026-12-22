@@ -12,6 +12,8 @@ import type {
   TestScenario,
   TestSuite,
 } from '@/lib/api';
+import { readSpec } from '@/lib/openapi';
+import { casesFor } from './cases';
 import { API_BASE_URL, CASES, ENDPOINTS, type CaseSeed } from './seed';
 
 /** Timing of a simulated run, slow enough to watch in the live view. */
@@ -49,6 +51,20 @@ interface MockDb {
 export let db: MockDb = emptyDb();
 
 const seedOf = new Map<string, CaseSeed>();
+
+/** Cases for the endpoints of uploaded documents, by specification, method and path. */
+const importedCases = new Map<string, CaseSeed[]>();
+const caseKey = (specificationId: string, item: { method: string; path: string }) =>
+  `${specificationId} ${item.method} ${item.path}`;
+
+function seedsFor(endpoints: Endpoint[]): CaseSeed[] {
+  const imported = endpoints.flatMap((endpoint) => {
+    const owner = db.endpoints.find((e) => e.endpoint === endpoint);
+    const item = { method: endpoint.httpMethod, path: endpoint.path };
+    return (owner && importedCases.get(caseKey(owner.specificationId, item))) ?? [];
+  });
+  return imported.length ? imported : CASES;
+}
 
 const SCENARIO_TYPE: Record<TestCategory, ScenarioType> = {
   Functional: 'HappyPath',
@@ -103,12 +119,37 @@ export function endpointsOf(specificationId: string): Endpoint[] {
     .map((e) => e.endpoint);
 }
 
-/** Every import yields the sample endpoints. The document itself is not parsed. */
+/** The Payments API that the sample data is built on. */
+const SAMPLE_SPECIFICATION = {
+  title: 'Payments API',
+  version: '1.4.0',
+  openApiVersion: '3.0.3',
+  endpoints: ENDPOINTS.map((seed) => ({
+    ...seed,
+    deprecated: false,
+    fields: seed.path.includes('{id}')
+      ? [{ name: 'id', in: 'path', type: 'string', required: true }]
+      : [],
+    responses: [
+      ...new Set([
+        '200',
+        ...CASES.filter((c) => c.path === seed.path && c.method === seed.method).map((c) =>
+          String(c.expected)
+        ),
+      ]),
+    ],
+  })),
+};
+
+/** An uploaded document is parsed. A URL is not fetched and yields the sample endpoints. */
 export function addSpecification(
   projectId: string,
   name: string,
-  source: string
+  source: string,
+  document?: string | null
 ): ApiSpecification {
+  const parsed = document ? readSpec(document, name) : null;
+  const spec = parsed ?? SAMPLE_SPECIFICATION;
   const previous = specificationsOf(projectId);
   previous.forEach((s) => {
     s.specification.isActive = false;
@@ -119,39 +160,40 @@ export function addSpecification(
     projectId,
     name,
     versionNumber: previous.length + 1,
-    openApiVersion: '3.0.3',
-    apiTitle: 'Payments API',
-    apiVersion: '1.4.0',
-    endpointsParsed: ENDPOINTS.length,
+    openApiVersion: spec.openApiVersion,
+    apiTitle: spec.title,
+    apiVersion: spec.version,
+    endpointsParsed: spec.endpoints.length,
     isActive: true,
     importedAt: iso(Date.now()),
   };
   db.specifications.unshift({ specification, source });
 
-  for (const seed of ENDPOINTS) {
-    const codes = CASES.filter(
-      (c) => c.path === seed.path && c.method === seed.method
-    ).map((c) => c.expected);
-    db.endpoints.push({
-      specificationId: specification.id,
-      endpoint: {
-        id: newId(),
-        path: seed.path,
-        httpMethod: seed.method,
-        operationId: null,
-        summary: seed.summary,
-        deprecated: false,
-        parameters: seed.path.includes('{id}')
-          ? [{ name: 'id', location: 'path', dataType: 'string', isRequired: true }]
-          : [],
-        responses: [...new Set([200, ...codes])].map((code) => ({
-          responseKey: String(code),
-          statusCode: code,
-          mediaType: 'application/json',
+  for (const item of spec.endpoints) {
+    const endpoint: Endpoint = {
+      id: newId(),
+      path: item.path,
+      httpMethod: item.method,
+      operationId: null,
+      summary: item.summary || null,
+      deprecated: item.deprecated,
+      parameters: item.fields
+        .filter((field) => field.in !== 'body')
+        .map((field) => ({
+          name: field.name,
+          location: field.in,
+          dataType: field.type,
+          isRequired: field.required,
         })),
-      },
-    });
+      responses: item.responses.map((key) => ({
+        responseKey: key,
+        statusCode: Number(key) || null,
+        mediaType: 'application/json',
+      })),
+    };
+    db.endpoints.push({ specificationId: specification.id, endpoint });
   }
+  parsed?.endpoints.forEach((item) => importedCases.set(caseKey(specification.id, item), casesFor(item)));
   return specification;
 }
 
@@ -207,7 +249,7 @@ export function generateCases(
   const generated: TestCase[] = [];
   let scenario: TestScenario | undefined;
 
-  for (const seed of CASES) {
+  for (const seed of seedsFor(endpoints)) {
     const endpoint = endpoints.find(
       (e) => e.path === seed.path && e.httpMethod === seed.method
     );
@@ -441,6 +483,7 @@ export function currentRun(stored: StoredRun): TestRun {
 export function resetDb(): void {
   db = emptyDb();
   seedOf.clear();
+  importedCases.clear();
   nextId = 0;
 
   const project = addProject(

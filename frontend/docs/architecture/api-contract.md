@@ -40,7 +40,7 @@ File upload (multipart) for the specification import, environment variables, and
 - Set `VITE_ENABLE_MOCKS=true` in `.env` and run `pnpm dev`. Auth requests still go to the real backend.
 - Mocks never load in a production build.
 - Data resets on page reload. A mock run takes about 3.5 seconds.
-- Importing any specification returns the same sample endpoints.
+- An uploaded document is parsed and gets its own endpoints and tests. Importing from a URL returns the sample endpoints.
 
 ## Changing the contract
 

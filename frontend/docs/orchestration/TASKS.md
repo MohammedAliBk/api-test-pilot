@@ -18,6 +18,7 @@ This registry tracks all engineering tasks for the API Test Pilot frontend.
 | TASK-011 | Brand Theme & App Shell | READY_FOR_REVIEW | feat/fe-brand-shell | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-010 |
 | TASK-012 | Sign-in Redesign | READY_FOR_REVIEW | feat/fe-sign-in-redesign | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-011 |
 | TASK-013 | Legal Pages Redesign | READY_FOR_REVIEW | feat/fe-legal-redesign | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-011 |
+| TASK-004 | Import API Page | READY_FOR_REVIEW | feat/fe-import-api | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-006, TASK-011 |
 
 ---
 
@@ -27,10 +28,6 @@ These items are proposals awaiting Memo's formal promotion into tracked tasks:
 
 1. **TASK-007: Design Reference Page & Component Primitives**  
    *Scope*: Implement interactive `reference.html` and headless base components (`Button`, `Input`, `Select`, `Dialog`, `StatusBadge`) in `src/components/ui/` adhering to the 36px control metric.  
-   *Depends on*: TASK-003.
-
-3. **TASK-004: Page Pipeline — Import Spec View**  
-   *Scope*: Spec, research, 4 prototypes, Gate GD, and React implementation for OpenAPI specification input (URL / File upload) with server-side validation UX.  
    *Depends on*: TASK-003.
 
 4. **TASK-005: Page Pipeline — Endpoint Explorer View**  

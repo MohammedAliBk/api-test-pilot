@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { HomePage, AuthPage, ComingSoonPage } from './pages';
+import { HomePage, AuthPage, ComingSoonPage, ImportPage } from './pages';
 import { AppShell } from './components/layout/AppShell';
 import {
   authApi,
@@ -126,12 +126,7 @@ function buildAppRouter() {
   const uploadRoute = createRoute({
     getParentRoute: () => shellRoute,
     path: '/upload',
-    component: () => (
-      <ComingSoonPage
-        title="Upload API spec"
-        description="Add an OpenAPI or Swagger file to generate test cases from its endpoints."
-      />
-    ),
+    component: ImportPage,
   });
 
   const casesRoute = createRoute({

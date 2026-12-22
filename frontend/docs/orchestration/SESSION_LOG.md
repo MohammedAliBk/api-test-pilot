@@ -279,4 +279,5 @@ This log tracks every engineering session on the API Test Pilot frontend.
 - **TASK-011**: Added the brand theme, stock shadcn/ui components, app shell and main routes. See `tasks/TASK-011-brand-theme-shell.md`.
 - **TASK-012**: Redesigned sign-in and sign-up. See `tasks/TASK-012-sign-in-redesign.md`.
 - **TASK-013**: Redesigned the Terms of Service and Privacy Policy pages. See `tasks/TASK-013-legal-redesign.md`.
+- **TASK-004**: Added the import page: file, link or sample, endpoint choice and test generation. See `tasks/TASK-004-import-api.md`.
 - **Resume here**: Memo reviews the redesign. Commit and open one pull request per task after approval.

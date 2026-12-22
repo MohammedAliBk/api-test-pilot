@@ -84,7 +84,7 @@ describe('App Root Harness (TanStack Router)', () => {
     renderWithProviders(<App />);
 
     for (const [link, heading, path] of [
-      ['Upload spec', 'Upload API spec', '/upload'],
+      ['Upload spec', 'Import your API', '/upload'],
       ['Test cases', 'Test cases', '/cases'],
       ['Test runs', 'Test runs', '/runs'],
       ['Reports', 'Reports', '/reports'],

@@ -47,9 +47,10 @@ frontend/
     ├── components/                          # Shared UI and domain components
     │   ├── ui/                              # Stock shadcn/ui components, not modified
     │   └── layout/                          # App shell, sidebar and page header
-    ├── features/                            # Feature slices (auth, legal)
+    ├── features/                            # Feature slices (auth, import, legal)
     ├── hooks/                               # Custom application hooks
     ├── lib/                                 # Utilities (cn helper, query client, API client)
+    │   ├── openapi/                         # OpenAPI and Swagger document reader
     │   └── utils.ts                         # Class merging utility (clsx + tailwind-merge)
     ├── mocks/                               # MSW handlers and sample data (development and tests only)
     ├── store/                               # Zustand client state stores

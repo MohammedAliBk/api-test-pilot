@@ -255,3 +255,16 @@ This document is the chronological log of all architectural, library, schema, an
   - Supersedes the palettes of DEC-012 and DEC-013, and the custom 36px, focus and radius treatments of DEC-007.
   - The guidelines name the product "API test Automation" and ask for an unrotated, single-colour logo. The name and the sign-in animation differ from them by Memo's choice.
   - Prototype: https://claude.ai/artifact/NLJ2VzqkqoG4CWLrTsoME5 (private to Memo).
+
+---
+
+### DEC-019: Import Flow Against the Provisional API
+- **Date**: 2026-12-22
+- **Related Task**: TASK-004
+- **Question**: How does the import page map to the provisional API?
+- **Status**: Proposed by the agent, pending Memo's review.
+- **Decision**:
+  1. The browser reads the document first, so the user sees errors and endpoints at once. The API receives it as `specificationJson`.
+  2. Every import creates a new project named after the API, because the design has no project picker.
+  3. A link is opened by the browser. Sites that block this need the file to be uploaded.
+- **Consequences**: Adding a project picker later changes only `generateTests.ts` and one step.
