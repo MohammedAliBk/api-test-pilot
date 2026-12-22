@@ -20,6 +20,7 @@ This registry tracks all engineering tasks for the API Test Pilot frontend.
 | TASK-013 | Legal Pages Redesign | READY_FOR_REVIEW | feat/fe-legal-redesign | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-011 |
 | TASK-004 | Import API Page | READY_FOR_REVIEW | feat/fe-import-api | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-006, TASK-011 |
 | TASK-014 | Registration Fix & Encrypted Session | READY_FOR_REVIEW | fix/fe-auth-session | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-012 |
+| TASK-015 | Test Cases Page | READY_FOR_REVIEW | feat/fe-test-cases | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-004, TASK-014 |
 
 ---
 

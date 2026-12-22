@@ -117,19 +117,24 @@ export const ImportSteps: React.FC = () => {
         </StepRow>
       </ol>
 
-      {isDone && (
+      {isDone && flow.result && (
         <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-6">
           <div className="flex-1" role="status">
             <p className="font-medium">Your tests are ready</p>
             <p className="text-sm text-muted-foreground">
-              We wrote {plural(flow.generatedCount, 'test')}. Review them, then start the first run.
+              We wrote {plural(flow.result.count, 'test')}. Review them, then start the first run.
             </p>
           </div>
           <Button variant="outline" onClick={flow.reset}>
             Import another
           </Button>
           <Button asChild>
-            <Link to="/cases">Review tests</Link>
+            <Link
+              to="/cases"
+              search={{ project: flow.result.projectId, suite: flow.result.suiteId }}
+            >
+              Review tests
+            </Link>
           </Button>
         </div>
       )}

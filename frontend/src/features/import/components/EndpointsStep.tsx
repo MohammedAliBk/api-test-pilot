@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
+import { MethodLabel } from '@/components/MethodLabel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +14,6 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import type { Spec, SpecEndpoint } from '@/lib/openapi';
-import { cn } from '@/lib/utils';
 import type { ImportFlow } from '../hooks/useImportFlow';
 
 function groupByTag(endpoints: SpecEndpoint[]): [string, SpecEndpoint[]][] {
@@ -23,11 +23,6 @@ function groupByTag(endpoints: SpecEndpoint[]): [string, SpecEndpoint[]][] {
   }
   return [...groups];
 }
-
-const METHOD_COLOR: Partial<Record<SpecEndpoint['method'], string>> = {
-  DELETE: 'text-destructive',
-  GET: 'text-muted-foreground',
-};
 
 interface EndpointGroupProps {
   tag: string;
@@ -65,14 +60,7 @@ const EndpointGroup: React.FC<EndpointGroupProps> = ({ tag, endpoints, flow }) =
             checked={flow.selected.has(endpoint.id)}
             onCheckedChange={(checked) => flow.toggleEndpoints([endpoint.id], checked === true)}
           />
-          <span
-            className={cn(
-              'w-14 shrink-0 font-mono text-xs font-medium',
-              METHOD_COLOR[endpoint.method] ?? 'text-primary'
-            )}
-          >
-            {endpoint.method}
-          </span>
+          <MethodLabel method={endpoint.method} />
           <span className="min-w-0 truncate font-mono text-[13px]">{endpoint.path}</span>
           {endpoint.deprecated ? (
             <Badge variant="outline" className="font-normal text-muted-foreground">

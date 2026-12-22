@@ -79,10 +79,12 @@ describe('Import page', () => {
     });
     const suite = db.suites.find((s) => s.projectId === project.id)!;
     const names = db.scenarios.filter((s) => s.testSuiteId === suite.id).map((s) => s.name);
-    expect(names).toEqual(['GET /visits answers a valid request']);
+    expect(names).toEqual(['Answers a valid request']);
 
     await user.click(screen.getByRole('link', { name: 'Review tests' }));
-    await waitFor(() => expect(window.location.pathname).toBe('/cases'));
+    expect(await screen.findByRole('button', { name: /Answers a valid request/ })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/cases');
+    expect(screen.getByLabelText('Project')).toHaveTextContent('Clinic API');
   });
 
   it('explains a file it cannot read and accepts the next one', async () => {

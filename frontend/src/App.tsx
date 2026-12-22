@@ -6,9 +6,10 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { HomePage, AuthPage, ComingSoonPage, ImportPage } from './pages';
+import { HomePage, AuthPage, CasesPage, ComingSoonPage, ImportPage } from './pages';
 import { AppShell } from './components/layout/AppShell';
 import { authApi, type User } from './features/auth';
+import type { CasesSearch } from './features/cases';
 import { LegalPage, type LegalPageId } from './features/legal';
 import { clearSession, getSession, setSession } from './lib/session';
 import { navigateTo, registerNavigateHandler, type AppRoutePath } from './lib/navigation';
@@ -126,12 +127,15 @@ function buildAppRouter() {
   const casesRoute = createRoute({
     getParentRoute: () => shellRoute,
     path: '/cases',
-    component: () => (
-      <ComingSoonPage
-        title="Test cases"
-        description="Review the generated test cases before you run them."
-      />
-    ),
+    validateSearch: (search: Record<string, unknown>): CasesSearch => ({
+      project: typeof search.project === 'string' ? search.project : undefined,
+      suite: typeof search.suite === 'string' ? search.suite : undefined,
+    }),
+    component: () => {
+      const search = casesRoute.useSearch();
+      const navigate = casesRoute.useNavigate();
+      return <CasesPage search={search} onSearch={(next) => void navigate({ search: next })} />;
+    },
   });
 
   const runsRoute = createRoute({

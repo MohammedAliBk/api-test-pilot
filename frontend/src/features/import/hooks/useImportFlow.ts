@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { TestCategory } from '@/lib/api';
 import { readSpec, SpecError, type Spec, type SpecServer } from '@/lib/openapi';
 import { emptyProgress, generateTests } from '../api/generateTests';
@@ -31,6 +31,7 @@ export function useImportFlow() {
   /** Rises with every import, so a slow earlier read cannot replace a newer one. */
   const latest = useRef(0);
 
+  const queryClient = useQueryClient();
   const generation = useMutation({
     mutationFn: () =>
       generateTests(
@@ -45,7 +46,11 @@ export function useImportFlow() {
       ),
     // A retry could write the tests twice, so only the user starts one.
     retry: false,
-    onSuccess: () => setStep('done'),
+    onSuccess: () => {
+      setStep('done');
+      // The new project and suite are missing from every list loaded before.
+      void queryClient.invalidateQueries();
+    },
   });
 
   const load = async (read: () => Promise<string>, fileName: string) => {
@@ -136,7 +141,7 @@ export function useImportFlow() {
     generate: () => generation.mutate(),
     isGenerating: generation.isPending,
     generateError: generation.error?.message ?? '',
-    generatedCount: generation.data ?? 0,
+    result: generation.data,
     reset,
   };
 }

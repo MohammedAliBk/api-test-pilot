@@ -97,12 +97,16 @@ function newId(): string {
 const iso = (time: number) => new Date(time).toISOString();
 const json = (value: unknown) => (value === undefined ? null : JSON.stringify(value));
 
-export function addProject(name: string, description: string | null): Project {
+export function addProject(
+  name: string,
+  description: string | null,
+  createdAt = Date.now()
+): Project {
   const project: Project = {
     id: newId(),
     name,
     description,
-    createdAt: iso(Date.now()),
+    createdAt: iso(createdAt),
     isArchived: false,
   };
   db.projects.push(project);
@@ -508,7 +512,8 @@ export function resetDb(): void {
   ]);
   addRun(suite.id, staging.id, Date.now() - 24 * 60 * 60 * 1000);
 
-  addProject('Shipping API', 'Delivery rates and parcel tracking');
+  const lastWeek = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  addProject('Shipping API', 'Delivery rates and parcel tracking', lastWeek);
 }
 
 resetDb();

@@ -1,4 +1,4 @@
-import { apiClient, type Endpoint, type ProblemDetails, type TestCategory } from '@/lib/api';
+import { apiClient, send, type Endpoint, type TestCategory } from '@/lib/api';
 import type { Spec, SpecServer } from '@/lib/openapi';
 
 export interface GenerateInput {
@@ -19,34 +19,22 @@ export interface ImportProgress {
   suites: Record<string, string>;
 }
 
-export const emptyProgress = (): ImportProgress => ({ environments: {}, suites: {} });
-
-type ApiResult<T> = { data?: T; error?: unknown; response: Response };
-
-async function send<T>(request: Promise<ApiResult<T>>): Promise<T> {
-  let result: ApiResult<T>;
-  try {
-    result = await request;
-  } catch {
-    throw new Error('We could not reach the server. Check your connection and try again.');
-  }
-  if (result.data !== undefined && result.response.ok) return result.data;
-
-  const problem = (result.error || {}) as Partial<ProblemDetails>;
-  const messages = Object.values(problem.errors ?? {}).flat();
-  throw new Error(
-    messages.join(' ') ||
-      problem.detail ||
-      problem.title ||
-      `The server answered with HTTP ${result.response.status}. Try again in a moment.`
-  );
+export interface GenerateResult {
+  count: number;
+  projectId: string;
+  suiteId: string;
 }
 
+export const emptyProgress = (): ImportProgress => ({ environments: {}, suites: {} });
+
 /**
- * Every import becomes its own project. Returns how many tests were written.
+ * Every import becomes its own project.
  * `progress` is updated after each step.
  */
-export async function generateTests(input: GenerateInput, progress: ImportProgress): Promise<number> {
+export async function generateTests(
+  input: GenerateInput,
+  progress: ImportProgress
+): Promise<GenerateResult> {
   const { spec, endpointIds, categories, suiteName, server } = input;
 
   progress.projectId ??= (
@@ -104,5 +92,9 @@ export async function generateTests(input: GenerateInput, progress: ImportProgre
   if (!generatedCount) {
     throw new Error('No tests were written for this choice. Add more endpoints or test types.');
   }
-  return generatedCount;
+  return {
+    count: generatedCount,
+    projectId: progress.projectId,
+    suiteId: progress.suites[suiteName],
+  };
 }
