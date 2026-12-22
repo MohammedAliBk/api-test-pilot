@@ -6,16 +6,12 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { HomePage, AuthPage, TermsPage, PrivacyPage } from './pages';
+import { HomePage, AuthPage, CasesPage, ComingSoonPage, ImportPage } from './pages';
 import { AppShell } from './components/layout/AppShell';
-import {
-  authApi,
-  clearStoredSession,
-  getStoredUser,
-  TOKEN_KEY,
-  USER_KEY,
-  type User,
-} from './features/auth';
+import { authApi, type User } from './features/auth';
+import type { CasesSearch } from './features/cases';
+import { LegalPage, type LegalPageId } from './features/legal';
+import { clearSession, getSession, setSession } from './lib/session';
 import { navigateTo, registerNavigateHandler, type AppRoutePath } from './lib/navigation';
 
 interface AuthSessionContextValue {
@@ -34,8 +30,9 @@ const RootComponent: React.FC = () => {
   return <Outlet />;
 };
 
-const HomeRouteComponent: React.FC = () => {
-  const { currentUser, onAuthSuccess, onSignOut } = useContext(AuthSessionContext);
+/** Guards every app screen and keeps the shell mounted between them. */
+const ShellRouteComponent: React.FC = () => {
+  const { currentUser, onSignOut } = useContext(AuthSessionContext);
 
   useEffect(() => {
     if (!currentUser) {
@@ -43,32 +40,24 @@ const HomeRouteComponent: React.FC = () => {
     }
   }, [currentUser]);
 
-  if (!currentUser) {
-    return (
-      <div className="relative min-h-screen w-full max-w-full overflow-x-hidden">
-        <AuthPage onAuthSuccess={onAuthSuccess} />
-      </div>
-    );
-  }
-
-  const displayUserName =
-    currentUser.displayName ||
-    (currentUser.email ? currentUser.email.split('@')[0] : 'Developer');
+  if (!currentUser) return null;
 
   return (
     <AppShell
-      currentRoute="dashboard"
       onSignOut={onSignOut}
-      userName={displayUserName}
+      userName={
+        currentUser.displayName ||
+        (currentUser.email ? currentUser.email.split('@')[0] : 'Developer')
+      }
       userEmail={currentUser.email}
     >
-      <HomePage />
+      <Outlet />
     </AppShell>
   );
 };
 
 const LoginRouteComponent: React.FC = () => {
-  const { currentUser, onAuthSuccess, onSignOut } = useContext(AuthSessionContext);
+  const { currentUser, onAuthSuccess } = useContext(AuthSessionContext);
 
   useEffect(() => {
     if (currentUser) {
@@ -76,48 +65,20 @@ const LoginRouteComponent: React.FC = () => {
     }
   }, [currentUser]);
 
-  if (currentUser) {
-    const displayUserName =
-      currentUser.displayName ||
-      (currentUser.email ? currentUser.email.split('@')[0] : 'Developer');
+  if (currentUser) return null;
 
-    return (
-      <AppShell
-        currentRoute="dashboard"
-        onSignOut={onSignOut}
-        userName={displayUserName}
-        userEmail={currentUser.email}
-      >
-        <HomePage />
-      </AppShell>
-    );
-  }
-
-  return (
-    <div className="relative min-h-screen w-full max-w-full overflow-x-hidden">
-      <AuthPage onAuthSuccess={onAuthSuccess} />
-    </div>
-  );
+  return <AuthPage onAuthSuccess={onAuthSuccess} />;
 };
 
-const TermsRouteComponent: React.FC = () => {
+const LegalRoute: React.FC<{ page: LegalPageId }> = ({ page }) => {
   const { currentUser } = useContext(AuthSessionContext);
   return (
-    <TermsPage
-      onBack={() => {
-        navigateTo(currentUser ? '/' : '/login');
-      }}
-    />
-  );
-};
-
-const PrivacyRouteComponent: React.FC = () => {
-  const { currentUser } = useContext(AuthSessionContext);
-  return (
-    <PrivacyPage
-      onBack={() => {
-        navigateTo(currentUser ? '/' : '/login');
-      }}
+    <LegalPage
+      // Remount, so the contents list starts from the first section again.
+      key={page}
+      page={page}
+      backLabel={currentUser ? 'Back to overview' : 'Back to sign in'}
+      onBack={() => navigateTo(currentUser ? '/' : '/login')}
     />
   );
 };
@@ -145,10 +106,58 @@ function buildAppRouter() {
     component: RootComponent,
   });
 
-  const indexRoute = createRoute({
+  const shellRoute = createRoute({
     getParentRoute: () => rootRoute,
+    id: 'shell',
+    component: ShellRouteComponent,
+  });
+
+  const indexRoute = createRoute({
+    getParentRoute: () => shellRoute,
     path: '/',
-    component: HomeRouteComponent,
+    component: HomePage,
+  });
+
+  const uploadRoute = createRoute({
+    getParentRoute: () => shellRoute,
+    path: '/upload',
+    component: ImportPage,
+  });
+
+  const casesRoute = createRoute({
+    getParentRoute: () => shellRoute,
+    path: '/cases',
+    validateSearch: (search: Record<string, unknown>): CasesSearch => ({
+      project: typeof search.project === 'string' ? search.project : undefined,
+      suite: typeof search.suite === 'string' ? search.suite : undefined,
+    }),
+    component: () => {
+      const search = casesRoute.useSearch();
+      const navigate = casesRoute.useNavigate();
+      return <CasesPage search={search} onSearch={(next) => void navigate({ search: next })} />;
+    },
+  });
+
+  const runsRoute = createRoute({
+    getParentRoute: () => shellRoute,
+    path: '/runs',
+    component: () => (
+      <ComingSoonPage
+        title="Test runs"
+        description="Start a run, follow it live and compare it with earlier runs."
+      />
+    ),
+  });
+
+  const reportsRoute = createRoute({
+    getParentRoute: () => shellRoute,
+    path: '/reports',
+    component: () => (
+      <ComingSoonPage
+        title="Reports"
+        description="See what passed, what failed and why."
+      />
+    ),
   });
 
   const loginRoute = createRoute({
@@ -160,32 +169,39 @@ function buildAppRouter() {
   const termsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/terms',
-    component: TermsRouteComponent,
+    component: () => <LegalRoute page="terms" />,
   });
 
   const privacyRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/privacy',
-    component: PrivacyRouteComponent,
+    component: () => <LegalRoute page="privacy" />,
   });
 
   const catchAllRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => shellRoute,
     path: '$',
-    component: HomeRouteComponent,
+    component: HomePage,
   });
 
   const routeTree = rootRoute.addChildren([
-    indexRoute,
+    shellRoute.addChildren([
+      indexRoute,
+      uploadRoute,
+      casesRoute,
+      runsRoute,
+      reportsRoute,
+      catchAllRoute,
+    ]),
     loginRoute,
     termsRoute,
     privacyRoute,
-    catchAllRoute,
   ]);
 
   return createRouter({
     routeTree,
     defaultPreload: 'intent',
+    scrollRestoration: true,
   });
 }
 
@@ -195,7 +211,7 @@ export default function App() {
     normalizeInitialUrl();
   }, []);
 
-  const [currentUser, setCurrentUser] = useState<User | null>(() => getStoredUser());
+  const [currentUser, setCurrentUser] = useState<User | null>(() => getSession()?.user ?? null);
   const router = useMemo(() => buildAppRouter(), []);
 
   useEffect(() => {
@@ -237,14 +253,15 @@ export default function App() {
 
   // Refresh profile details from /api/Auth/me when a valid token exists
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = getSession()?.token;
     if (!token) return;
 
     let cancelled = false;
     authApi
       .getMe(token)
       .then((profile) => {
-        if (cancelled || !profile?.email) return;
+        // A sign-out while waiting has to win over this answer.
+        if (cancelled || !profile?.email || getSession()?.token !== token) return;
         const updatedUser: User = {
           id: profile.id || currentUser?.id || profile.email,
           email: profile.email,
@@ -254,7 +271,7 @@ export default function App() {
             profile.email.split('@')[0],
           avatarUrl: profile.avatarUrl || currentUser?.avatarUrl,
         };
-        localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+        void setSession({ user: updatedUser, token });
         setCurrentUser(updatedUser);
       })
       .catch(() => {
@@ -267,7 +284,7 @@ export default function App() {
   }, []);
 
   const handleSignOut = () => {
-    clearStoredSession();
+    clearSession();
     setCurrentUser(null);
     navigateTo('/login', { replace: true });
   };

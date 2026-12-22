@@ -1,4 +1,5 @@
 export * from './HomePage';
 export * from './AuthPage';
-export * from './TermsPage';
-export * from './PrivacyPage';
+export { ComingSoonPage } from './ComingSoonPage';
+export { ImportPage } from './ImportPage';
+export { CasesPage } from './CasesPage';

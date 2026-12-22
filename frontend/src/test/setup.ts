@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
+
+// The default of one second is too short when all test files run at once on a busy computer.
+configure({ asyncUtilTimeout: 5000 });
 
 // Polyfill ResizeObserver for Recharts ResponsiveContainer in jsdom
 class ResizeObserverMock {

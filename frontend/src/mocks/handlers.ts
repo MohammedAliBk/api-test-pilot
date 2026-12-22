@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { ProblemDetails } from '@/lib/api';
+import { SpecError } from '@/lib/openapi';
 import type { components } from '@/lib/api/schema.gen';
 import {
   addEnvironment,
@@ -116,9 +117,15 @@ export const handlers = [
       if (specificationsOf(params.projectId).some((s) => s.source === source)) {
         return problem(409, 'This specification has already been imported.');
       }
-      return HttpResponse.json(addSpecification(params.projectId, name.trim(), source), {
-        status: 201,
-      });
+      try {
+        return HttpResponse.json(
+          addSpecification(params.projectId, name.trim(), source, specificationJson),
+          { status: 201 }
+        );
+      } catch (error) {
+        if (error instanceof SpecError) return problem(400, error.message);
+        throw error;
+      }
     }
   ),
 

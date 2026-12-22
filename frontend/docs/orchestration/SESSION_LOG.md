@@ -268,3 +268,18 @@ This log tracks every engineering session on the API Test Pilot frontend.
   - `pnpm@12 install --frozen-lockfile`: passed.
   - Chromium, mocks on: a run went Queued, Running, Failed with 12 finished cases. Mocks off: requests reached the network and no service worker was registered.
 - **Resume here**: Memo reviews the changes. Commit and open the pull request after approval.
+
+---
+
+## Session 2026-12-22: Redesign
+
+- **Operator**: Frontend Agent & Memo (Frontend Developer)
+- **Decision**: DEC-018. Memo chose the design from interactive prototypes.
+
+- **TASK-011**: Added the brand theme, stock shadcn/ui components, app shell and main routes. See `tasks/TASK-011-brand-theme-shell.md`.
+- **TASK-012**: Redesigned sign-in and sign-up. See `tasks/TASK-012-sign-in-redesign.md`.
+- **TASK-013**: Redesigned the Terms of Service and Privacy Policy pages. See `tasks/TASK-013-legal-redesign.md`.
+- **TASK-004**: Added the import page: file, link or sample, endpoint choice and test generation. See `tasks/TASK-004-import-api.md`.
+- **TASK-014**: Fixed registration errors and password rules, and moved the session into an encrypted cookie. See `tasks/TASK-014-auth-session.md`.
+- **TASK-015**: Added the test cases page. See `tasks/TASK-015-test-cases.md`.
+- **Resume here**: Memo reviews the redesign. Commit and open one pull request per task after approval.

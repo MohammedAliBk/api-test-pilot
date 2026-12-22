@@ -15,6 +15,12 @@ This registry tracks all engineering tasks for the API Test Pilot frontend.
 | TASK-009 | Auth Form Pipeline — React Hook Form, Zod & Icon Rules | DONE | feat/fe-auth-form-zod | 0.0.1-alpha | 2026-11-19 | 2026-11-19 | TASK-008 |
 | TASK-010 | Home Page & App Shell Pipeline (Sidebar, Legal Pages & Routing) | DONE | feat/fe-home-shell | 0.0.1-alpha | 2026-11-19 | 2026-11-19 | TASK-009 |
 | TASK-006 | Mock API (MSW) & Contract Layer | READY_FOR_REVIEW | feat/fe-mock-contract-layer | 0.0.1-alpha | 2026-10-25 | 2026-12-22 | TASK-002 |
+| TASK-011 | Brand Theme & App Shell | READY_FOR_REVIEW | feat/fe-brand-shell | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-010 |
+| TASK-012 | Sign-in Redesign | READY_FOR_REVIEW | feat/fe-sign-in-redesign | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-011 |
+| TASK-013 | Legal Pages Redesign | READY_FOR_REVIEW | feat/fe-legal-redesign | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-011 |
+| TASK-004 | Import API Page | READY_FOR_REVIEW | feat/fe-import-api | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-006, TASK-011 |
+| TASK-014 | Registration Fix & Encrypted Session | READY_FOR_REVIEW | fix/fe-auth-session | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-012 |
+| TASK-015 | Test Cases Page | READY_FOR_REVIEW | feat/fe-test-cases | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-004, TASK-014 |
 
 ---
 
@@ -24,10 +30,6 @@ These items are proposals awaiting Memo's formal promotion into tracked tasks:
 
 1. **TASK-007: Design Reference Page & Component Primitives**  
    *Scope*: Implement interactive `reference.html` and headless base components (`Button`, `Input`, `Select`, `Dialog`, `StatusBadge`) in `src/components/ui/` adhering to the 36px control metric.  
-   *Depends on*: TASK-003.
-
-3. **TASK-004: Page Pipeline — Import Spec View**  
-   *Scope*: Spec, research, 4 prototypes, Gate GD, and React implementation for OpenAPI specification input (URL / File upload) with server-side validation UX.  
    *Depends on*: TASK-003.
 
 4. **TASK-005: Page Pipeline — Endpoint Explorer View**  
@@ -54,3 +56,4 @@ Requests for shared contracts or infrastructure outside `frontend/`:
 | 2026-10-25 | DevOps (Mohamed Ali, Mohamed Samir) | CI/CD & Docker | Handover guide provided for frontend Dockerfile multi-stage build, Nginx SPA routing, and GitHub Actions CI workflow (see `docs/summaries/DEVOPS_INTEGRATION_HANDOVER.md`). | PENDING |
 | 2026-11-18 | Backend (Ahmed Mohamed) | Auth / MediatR & CORS | Fix MediatR DI assembly scanning for `RegisterCommand` and enable CORS preflight (`OPTIONS`) on auth endpoints (Issue [#6](https://github.com/MohammedAliBk/api-test-pilot/issues/6)). Fixes committed to `origin/Init-service` (`de06686`, `a50618e`). Remote database connection in progress. | IN_PROGRESS |
 | 2026-12-22 | Backend (Ahmed Mohamed) | API Contracts | Confirm the three list endpoints and two assumptions in `docs/architecture/api-contract.md`, and serialise enums as strings. | PENDING |
+| 2026-12-22 | Backend (Ahmed Mohamed) | Auth | Set the session as an `HttpOnly`, `Secure`, `SameSite` cookie, and add `POST /api/auth/refresh` and `POST /api/auth/logout` (DEC-020). | PENDING |

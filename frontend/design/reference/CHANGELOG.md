@@ -4,6 +4,22 @@ All notable changes to the API Test Pilot design token system will be documented
 
 ---
 
+## [2.0.0] - 2026-12-22
+
+### Changed
+- Palette replaced with the Visual Identity Guidelines v1.0 (DEC-018), in both themes.
+- Font sizes, radii and shadows now equal the shadcn/ui defaults. `--radius` is 8px.
+- Fonts: Geist and Geist Mono.
+- Colour utilities accept opacity modifiers.
+
+### Added
+- `--link` for text links.
+
+### Removed
+- `.font-wide`, and the Archivo and Instrument Serif fonts.
+
+---
+
 ## [1.1.0] - 2026-11-17
 
 ### Added

@@ -9,7 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- TASK-013: Redesigned the Terms of Service and Privacy Policy pages.
+- TASK-012: Redesigned sign-in and sign-up.
+- TASK-011: Added the brand theme, stock shadcn/ui components, app shell and main routes.
+
+### Fixed
+- TASK-014: Fixed registration errors and password rules, and moved the session into an encrypted cookie.
+
 ### Added
+- TASK-015: Added the test cases page.
+- TASK-004: Added the import page: file, link or sample, endpoint choice and test generation.
 - TASK-006: Provisional API contract, typed API client (`src/lib/api`) and MSW mock layer (`src/mocks`), enabled with `VITE_ENABLE_MOCKS=true` in development.
 - TASK-002: Initialized base tooling and production Vite application harness under `frontend/`.
 - Configured Vite with React 18, TypeScript (strict mode, bundler resolution), and `@/*` path alias.

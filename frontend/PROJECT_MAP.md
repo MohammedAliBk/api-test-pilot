@@ -1,6 +1,6 @@
 # PROJECT_MAP.md — Frontend Architecture Map
 
-**Project**: API Test Pilot — Frontend  
+**Project**: Drag API — Frontend  
 **Version**: `0.0.1-alpha`  
 **Root**: `frontend/`  
 **Repository**: `api-test-pilot` (Monorepo)
@@ -45,11 +45,13 @@ frontend/
 │   └── prototypes/                          # Standalone HTML prototypes (v1-v4)
 └── src/                                     # Application source code
     ├── components/                          # Shared UI and domain components
-    │   ├── ui/                              # Headless primitives (36px control metric)
-    │   └── domain/                          # Test state badges & execution cards
-    ├── features/                            # Feature slices (Import, Explorer, Runs, Results)
+    │   ├── ui/                              # Stock shadcn/ui components, not modified
+    │   └── layout/                          # App shell, sidebar and page header
+    ├── features/                            # Feature slices (auth, cases, import, legal)
     ├── hooks/                               # Custom application hooks
     ├── lib/                                 # Utilities (cn helper, query client, API client)
+    │   ├── session/                         # Encrypted session cookie
+    │   ├── openapi/                         # OpenAPI and Swagger document reader
     │   └── utils.ts                         # Class merging utility (clsx + tailwind-merge)
     ├── mocks/                               # MSW handlers and sample data (development and tests only)
     ├── store/                               # Zustand client state stores

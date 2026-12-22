@@ -238,3 +238,46 @@ This document is the chronological log of all architectural, library, schema, an
 - **Decision**: Option 1. Memo approved the plan with the mock layer; the MSW major version and the provisional file are the agent's proposal, pending Memo's review.
 - **Rationale**: Screens are written against the same client and types they will use in production, so switching to the real API means turning the mocks off.
 - **Consequences**: New dev dependency `msw`. The YAML must follow the backend document until the backend exports its own. See `docs/architecture/api-contract.md`.
+
+---
+
+### DEC-018: Brand Identity v1.0 & Unmodified shadcn/ui
+- **Date**: 2026-12-22
+- **Related Task**: TASK-011, TASK-012, TASK-013, TASK-004
+- **Question**: Which look, name and component rules does the redesigned frontend follow?
+- **Decision**: Directed by Memo (2026-12-22):
+  1. Colours come from the Visual Identity Guidelines v1.0. Sizes and shapes come from shadcn/ui.
+  2. Library components are used without modification.
+  3. The product name in the UI is **Drag API**.
+  4. Only the sign-in page has an animation, and only on large screens.
+- **Rationale**: One calm, consistent look that follows the brand and stays easy to update from the library.
+- **Consequences**:
+  - Supersedes the palettes of DEC-012 and DEC-013, and the custom 36px, focus and radius treatments of DEC-007.
+  - The guidelines name the product "API test Automation" and ask for an unrotated, single-colour logo. The name and the sign-in animation differ from them by Memo's choice.
+  - Prototype: https://claude.ai/artifact/NLJ2VzqkqoG4CWLrTsoME5 (private to Memo).
+
+---
+
+### DEC-019: Import Flow Against the Provisional API
+- **Date**: 2026-12-22
+- **Related Task**: TASK-004
+- **Question**: How does the import page map to the provisional API?
+- **Status**: Proposed by the agent, pending Memo's review.
+- **Decision**:
+  1. The browser reads the document first, so the user sees errors and endpoints at once. The API receives it as `specificationJson`.
+  2. Every import creates a new project named after the API, because the design has no project picker.
+  3. A link is opened by the browser. Sites that block this need the file to be uploaded.
+- **Consequences**: Adding a project picker later changes only `generateTests.ts` and one step.
+
+---
+
+### DEC-020: Encrypted Session Cookie
+- **Date**: 2026-12-22
+- **Related Task**: TASK-014
+- **Question**: Where does the frontend keep the session?
+- **Decision**: Memo asked for encrypted cookies (2026-12-22). The session is encrypted with AES-GCM and saved in the `drag_session` cookie (`SameSite=Strict`, `Secure` on HTTPS, 7 days). The key stays in IndexedDB and cannot be exported.
+- **Rationale**: The saved token cannot be read from the cookie or used in another browser.
+- **Consequences**:
+  - Only the backend can hide a token from scripts, with an `HttpOnly` cookie. Until then, a script injected into the page could still use the session. See the request in `TASKS.md`.
+  - Browsers without Web Crypto or IndexedDB keep the session in memory only. This includes plain HTTP on any host except localhost.
+  - The access token lasts 15 minutes and there is no refresh endpoint yet, so calls that need it fail after that until the next sign-in.
