@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- TASK-006: Provisional API contract, typed API client (`src/lib/api`) and MSW mock layer (`src/mocks`), enabled with `VITE_ENABLE_MOCKS=true` in development.
 - TASK-002: Initialized base tooling and production Vite application harness under `frontend/`.
 - Configured Vite with React 18, TypeScript (strict mode, bundler resolution), and `@/*` path alias.
 - Integrated Tailwind CSS consuming `design/reference/tailwind.preset.js` and `design/reference/tokens.css`.

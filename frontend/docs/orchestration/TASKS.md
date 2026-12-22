@@ -14,6 +14,7 @@ This registry tracks all engineering tasks for the API Test Pilot frontend.
 | TASK-008 | Auth Page — Login & Registration Pipeline | DONE | feat/fe-auth-page | 0.0.1-alpha | 2026-11-17 | 2026-11-19 | TASK-003 |
 | TASK-009 | Auth Form Pipeline — React Hook Form, Zod & Icon Rules | DONE | feat/fe-auth-form-zod | 0.0.1-alpha | 2026-11-19 | 2026-11-19 | TASK-008 |
 | TASK-010 | Home Page & App Shell Pipeline (Sidebar, Legal Pages & Routing) | DONE | feat/fe-home-shell | 0.0.1-alpha | 2026-11-19 | 2026-11-19 | TASK-009 |
+| TASK-006 | Mock API (MSW) & Contract Layer | READY_FOR_REVIEW | feat/fe-mock-contract-layer | 0.0.1-alpha | 2026-10-25 | 2026-12-22 | TASK-002 |
 
 ---
 
@@ -33,9 +34,13 @@ These items are proposals awaiting Memo's formal promotion into tracked tasks:
    *Scope*: Spec, research, 4 prototypes, Gate GD, and React implementation for browsing endpoints, parameters, methods, and schema definitions.  
    *Depends on*: TASK-004.
 
-5. **TASK-006: Mock API Service Worker (MSW) & Contract Layer**  
-   *Scope*: Establish MSW handlers matching backend OpenAPI models (`TestRunStatus`, `TestCase`, `TestResult`) to unblock frontend execution without waiting for backend deployment.  
-   *Depends on*: TASK-002.
+5. **Make `pnpm type-check` check the source**  
+   *Scope*: The root `tsconfig.json` only holds references, so `tsc --noEmit` checks no files. Only `pnpm build` type-checks today. Proposed fix: `tsc -b --noEmit`.  
+   *Depends on*: None.
+
+6. **Repair the frontend Dockerfile**  
+   *Scope*: The build stage does not copy `public/`, so the favicon and login background are missing from the production image. It also omits `pnpm-workspace.yaml`, so its install command fails under pnpm 12 with `ERR_PNPM_IGNORED_BUILDS`.  
+   *Depends on*: None.
 
 ---
 
@@ -48,3 +53,4 @@ Requests for shared contracts or infrastructure outside `frontend/`:
 | 2026-10-24 | Backend (Ahmed Mohamed) | API Contracts | Export generated OpenAPI v3 JSON spec from .NET backend (`Scalar`/`SwaggerGen`) to verify DTO schemas for TestRun, TestCase, and TestResult. | PENDING |
 | 2026-10-25 | DevOps (Mohamed Ali, Mohamed Samir) | CI/CD & Docker | Handover guide provided for frontend Dockerfile multi-stage build, Nginx SPA routing, and GitHub Actions CI workflow (see `docs/summaries/DEVOPS_INTEGRATION_HANDOVER.md`). | PENDING |
 | 2026-11-18 | Backend (Ahmed Mohamed) | Auth / MediatR & CORS | Fix MediatR DI assembly scanning for `RegisterCommand` and enable CORS preflight (`OPTIONS`) on auth endpoints (Issue [#6](https://github.com/MohammedAliBk/api-test-pilot/issues/6)). Fixes committed to `origin/Init-service` (`de06686`, `a50618e`). Remote database connection in progress. | IN_PROGRESS |
+| 2026-12-22 | Backend (Ahmed Mohamed) | API Contracts | Confirm the three list endpoints and two assumptions in `docs/architecture/api-contract.md`, and serialise enums as strings. | PENDING |

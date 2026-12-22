@@ -1,0 +1,582 @@
+# PROVISIONAL CONTRACT - written by the frontend, not exported by the backend.
+#
+# Source: backend/BACKEND_DOCUMENTATION.md, sections 3.2 to 3.6 (all marked Planned),
+# plus the Domain entities and enums for fields the document leaves out.
+# Anything tagged x-frontend-gap is needed by the UI but is NOT in that document.
+# See docs/architecture/api-contract.md.
+#
+# Regenerate the types after every change: pnpm openapi:generate
+openapi: 3.0.3
+info:
+  title: API Test Pilot (provisional)
+  version: 0.1.0
+security:
+  - bearer: []
+
+paths:
+  /api/projects:
+    get:
+      operationId: listProjects
+      parameters:
+        - { name: includeArchived, in: query, schema: { type: boolean, default: false } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        '200':
+          description: Projects owned by the current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectPage' }
+    post:
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProjectRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/Problem' }
+
+  /api/projects/{projectId}:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getProject
+      responses:
+        '200':
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectDetail' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: updateProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProjectRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteProject
+      responses:
+        '204': { description: Archived or deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/projects/{projectId}/specifications:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listSpecifications
+      responses:
+        '200':
+          description: Imported versions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ApiSpecification' } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/projects/{projectId}/specifications/import:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: importSpecification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ImportSpecificationRequest' }
+      responses:
+        '201':
+          description: Imported
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiSpecification' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /api/specifications/{specId}/endpoints:
+    parameters:
+      - { name: specId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listEndpoints
+      responses:
+        '200':
+          description: Endpoints read from the specification
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Endpoint' } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/projects/{projectId}/environments:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listEnvironments
+      responses:
+        '200':
+          description: Target environments
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ApiEnvironment' } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createEnvironment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateEnvironmentRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvironment' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /api/projects/{projectId}/test-suites:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listTestSuites
+      x-frontend-gap: true
+      responses:
+        '200':
+          description: Test suites, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TestSuite' } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createTestSuite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTestSuiteRequest' }
+      responses:
+        '201':
+          description: Created, with no test cases
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TestSuite' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/test-suites/{suiteId}/generate-ai:
+    parameters:
+      - { name: suiteId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: generateTestCases
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerateTestCasesRequest' }
+      responses:
+        '201':
+          description: Generated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenerateTestCasesResponse' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+
+  /api/test-suites/{suiteId}/scenarios:
+    parameters:
+      - { name: suiteId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listTestScenarios
+      x-frontend-gap: true
+      responses:
+        '200':
+          description: Scenarios with their test cases, both in execution order
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TestScenario' } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/test-suites/{suiteId}/runs:
+    parameters:
+      - { name: suiteId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: startTestRun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartTestRunRequest' }
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TestRun' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/projects/{projectId}/test-runs:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listTestRuns
+      x-frontend-gap: true
+      responses:
+        '200':
+          description: Runs, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TestRun' } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/test-runs/{runId}:
+    parameters:
+      - { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getTestRun
+      responses:
+        '200':
+          description: Current state. Poll while Queued or Running.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TestRunDetail' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /api/test-runs/{runId}/cancel:
+    parameters:
+      - { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: cancelTestRun
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TestRun' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  responses:
+    Problem:
+      description: RFC 7807 problem details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+  schemas:
+    TestRunStatus: { type: string, enum: [Queued, Running, Passed, Failed, Cancelled, Error] }
+    TestResultStatus: { type: string, enum: [Pending, Running, Passed, Failed, Skipped, Error] }
+    AssertionResultStatus: { type: string, enum: [Passed, Failed, Skipped, Error] }
+    TriggerType: { type: string, enum: [Manual, Scheduled, Api] }
+    TestCategory: { type: string, enum: [Functional, Validation, Negative, Boundary, Schema, Security] }
+    ScenarioType: { type: string, enum: [HappyPath, Boundary, Negative, Security, Concurrency, Validation] }
+    TestSource: { type: string, enum: [Generated, Manual, Imported] }
+    AssertionType: { type: string, enum: [StatusCode, JsonPath, Header, ResponseTime, ContentType, Schema, BodyContains] }
+    AssertionOperator: { type: string, enum: [Equal, NotEqual, Contains, NotContains, Exists, NotExists, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual, MatchesRegex, IsValid] }
+    HttpMethod: { type: string, enum: [GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS] }
+
+    ProblemDetails:
+      type: object
+      required: [title, status]
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
+
+    CreateProjectRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        description: { type: string, nullable: true }
+
+    UpdateProjectRequest:
+      type: object
+      required: [name, description, isArchived]
+      properties:
+        name: { type: string }
+        description: { type: string, nullable: true }
+        isArchived: { type: boolean }
+
+    Project:
+      type: object
+      required: [id, name, description, isArchived, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        isArchived: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    ProjectPage:
+      type: object
+      required: [items, totalCount]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        totalCount: { type: integer }
+
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          required: [activeSpecificationId, environmentCount, testSuiteCount]
+          properties:
+            activeSpecificationId: { type: string, format: uuid, nullable: true }
+            environmentCount: { type: integer }
+            testSuiteCount: { type: integer }
+
+    ImportSpecificationRequest:
+      type: object
+      required: [name, sourceUrl, specificationJson]
+      properties:
+        name: { type: string }
+        sourceUrl: { type: string, nullable: true }
+        specificationJson: { type: string, nullable: true }
+
+    ApiSpecification:
+      type: object
+      required: [id, projectId, name, versionNumber, openApiVersion, apiTitle, apiVersion, endpointsParsed, isActive, importedAt]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        name: { type: string }
+        versionNumber: { type: integer }
+        openApiVersion: { type: string, nullable: true }
+        apiTitle: { type: string, nullable: true }
+        apiVersion: { type: string, nullable: true }
+        endpointsParsed: { type: integer }
+        isActive: { type: boolean }
+        importedAt: { type: string, format: date-time }
+
+    EndpointParameter:
+      type: object
+      required: [name, location, dataType, isRequired]
+      properties:
+        name: { type: string }
+        location: { type: string }
+        dataType: { type: string, nullable: true }
+        isRequired: { type: boolean }
+
+    EndpointResponse:
+      type: object
+      required: [responseKey, statusCode, mediaType]
+      properties:
+        responseKey: { type: string }
+        statusCode: { type: integer, nullable: true }
+        mediaType: { type: string, nullable: true }
+
+    Endpoint:
+      type: object
+      required: [id, path, httpMethod, operationId, summary, deprecated, parameters, responses]
+      properties:
+        id: { type: string, format: uuid }
+        path: { type: string }
+        httpMethod: { $ref: '#/components/schemas/HttpMethod' }
+        operationId: { type: string, nullable: true }
+        summary: { type: string, nullable: true }
+        deprecated: { type: boolean }
+        parameters: { type: array, items: { $ref: '#/components/schemas/EndpointParameter' } }
+        responses: { type: array, items: { $ref: '#/components/schemas/EndpointResponse' } }
+
+    CreateEnvironmentRequest:
+      type: object
+      required: [name, baseUrl, isDefault]
+      properties:
+        name: { type: string }
+        baseUrl: { type: string }
+        description: { type: string, nullable: true }
+        isDefault: { type: boolean }
+
+    ApiEnvironment:
+      type: object
+      required: [id, projectId, name, baseUrl, description, isDefault]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        name: { type: string }
+        baseUrl: { type: string }
+        description: { type: string, nullable: true }
+        isDefault: { type: boolean }
+
+    CreateTestSuiteRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        description: { type: string, nullable: true }
+
+    TestSuite:
+      type: object
+      required: [id, projectId, name, description, isArchived, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        isArchived: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    GenerateTestCasesRequest:
+      type: object
+      required: [apiSpecificationId, endpointIds, categories]
+      properties:
+        apiSpecificationId: { type: string, format: uuid }
+        endpointIds: { description: Empty means every endpoint, type: array, items: { type: string, format: uuid } }
+        categories: { type: array, items: { $ref: '#/components/schemas/TestCategory' } }
+
+    TestCaseSummary:
+      type: object
+      required: [id, name, category, source, priority, sortOrder]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        category: { $ref: '#/components/schemas/TestCategory' }
+        source: { $ref: '#/components/schemas/TestSource' }
+        priority: { type: integer }
+        sortOrder: { type: integer }
+
+    GenerateTestCasesResponse:
+      type: object
+      required: [testSuiteId, generatedCount, testCases]
+      properties:
+        testSuiteId: { type: string, format: uuid }
+        generatedCount: { type: integer }
+        testCases: { type: array, items: { $ref: '#/components/schemas/TestCaseSummary' } }
+
+    TestCaseRequest:
+      type: object
+      required: [pathParametersJson, queryParametersJson, headersJson, bodyJson, contentType, timeoutMilliseconds]
+      properties:
+        pathParametersJson: { type: string, nullable: true }
+        queryParametersJson: { type: string, nullable: true }
+        headersJson: { type: string, nullable: true }
+        bodyJson: { type: string, nullable: true }
+        contentType: { type: string, nullable: true }
+        timeoutMilliseconds: { type: integer }
+
+    TestAssertion:
+      type: object
+      required: [id, assertionType, target, operator, expectedValueJson, sortOrder]
+      properties:
+        id: { type: string, format: uuid }
+        assertionType: { $ref: '#/components/schemas/AssertionType' }
+        target: { type: string, nullable: true }
+        operator: { $ref: '#/components/schemas/AssertionOperator' }
+        expectedValueJson: { type: string, nullable: true }
+        sortOrder: { type: integer }
+
+    TestCase:
+      allOf:
+        - $ref: '#/components/schemas/TestCaseSummary'
+        - type: object
+          required: [testScenarioId, endpointId, description, isEnabled, isCleanup, request, assertions]
+          properties:
+            testScenarioId: { type: string, format: uuid }
+            endpointId: { type: string, format: uuid }
+            description: { type: string, nullable: true }
+            isEnabled: { type: boolean }
+            isCleanup: { type: boolean }
+            request: { $ref: '#/components/schemas/TestCaseRequest' }
+            assertions: { type: array, items: { $ref: '#/components/schemas/TestAssertion' } }
+
+    TestScenario:
+      type: object
+      required: [id, testSuiteId, name, description, scenarioType, sortOrder, testCases]
+      properties:
+        id: { type: string, format: uuid }
+        testSuiteId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        scenarioType: { $ref: '#/components/schemas/ScenarioType' }
+        sortOrder: { type: integer }
+        testCases: { type: array, items: { $ref: '#/components/schemas/TestCase' } }
+
+    StartTestRunRequest:
+      type: object
+      required: [environmentId, triggerType]
+      properties:
+        environmentId: { type: string, format: uuid }
+        triggerType: { $ref: '#/components/schemas/TriggerType' }
+
+    TestRun:
+      type: object
+      required: [id, testSuiteId, environmentId, status, triggerType, totalTests, passedTests, failedTests, skippedTests, errorMessage, createdAt, startedAt, completedAt]
+      properties:
+        id: { type: string, format: uuid }
+        testSuiteId: { type: string, format: uuid, nullable: true }
+        environmentId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/TestRunStatus' }
+        triggerType: { $ref: '#/components/schemas/TriggerType' }
+        totalTests: { type: integer }
+        passedTests: { type: integer }
+        failedTests: { type: integer }
+        skippedTests: { type: integer }
+        errorMessage: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+
+    AssertionResult:
+      type: object
+      required: [id, testAssertionId, assertionType, status, actualValueJson, expectedValueJson, failureMessage]
+      properties:
+        id: { type: string, format: uuid }
+        testAssertionId: { type: string, format: uuid }
+        assertionType: { $ref: '#/components/schemas/AssertionType' }
+        status: { $ref: '#/components/schemas/AssertionResultStatus' }
+        actualValueJson: { type: string, nullable: true }
+        expectedValueJson: { type: string, nullable: true }
+        failureMessage: { type: string, nullable: true }
+
+    TestResult:
+      type: object
+      required: [id, testCaseId, status, requestMethod, requestUrl, requestHeadersJson, requestBody, responseStatusCode, responseHeadersJson, responseBody, durationMilliseconds, attemptCount, skipReason, errorMessage, startedAt, completedAt, assertionResults]
+      properties:
+        id: { type: string, format: uuid }
+        testCaseId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/TestResultStatus' }
+        requestMethod: { type: string, nullable: true }
+        requestUrl: { type: string, nullable: true }
+        requestHeadersJson: { type: string, nullable: true }
+        requestBody: { type: string, nullable: true }
+        responseStatusCode: { type: integer, nullable: true }
+        responseHeadersJson: { type: string, nullable: true }
+        responseBody: { type: string, nullable: true }
+        durationMilliseconds: { type: integer, nullable: true }
+        attemptCount: { type: integer }
+        skipReason: { type: string, nullable: true }
+        errorMessage: { type: string, nullable: true }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        assertionResults: { type: array, items: { $ref: '#/components/schemas/AssertionResult' } }
+
+    TestRunDetail:
+      allOf:
+        - $ref: '#/components/schemas/TestRun'
+        - type: object
+          required: [results]
+          properties:
+            results: { type: array, items: { $ref: '#/components/schemas/TestResult' } }

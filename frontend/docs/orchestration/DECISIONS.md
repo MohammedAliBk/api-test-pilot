@@ -224,3 +224,17 @@ This document is the chronological log of all architectural, library, schema, an
   - `components.json` is configured at the root of `frontend/`.
   - Primitives (`button.tsx`, `card.tsx`, `input.tsx`, `label.tsx`, `checkbox.tsx`, `tabs.tsx`) are established under `src/components/ui/`.
   - Codified in `AGENTS.md`, `.agents/rules/frontend-design.md`, and `UI_CONVENTIONS.md`.
+
+---
+
+### DEC-017: MSW v2 & Frontend-Owned Provisional Contract
+- **Date**: 2026-12-22
+- **Related Task**: TASK-006
+- **Question**: How does the frontend build screens before the backend endpoints exist?
+- **Options Considered**:
+  1. Write a provisional OpenAPI file from the backend document, generate types from it, and serve it with MSW v2 (Approved as part of the frontend plan).
+  2. Wait for the backend to export its OpenAPI document.
+  3. MSW v3, which needs Node 22.12 or later while the Dockerfile uses Node 20.
+- **Decision**: Option 1. Memo approved the plan with the mock layer; the MSW major version and the provisional file are the agent's proposal, pending Memo's review.
+- **Rationale**: Screens are written against the same client and types they will use in production, so switching to the real API means turning the mocks off.
+- **Consequences**: New dev dependency `msw`. The YAML must follow the backend document until the backend exports its own. See `docs/architecture/api-contract.md`.
