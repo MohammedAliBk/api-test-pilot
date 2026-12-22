@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { CircleAlert, Search } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Play, Search } from 'lucide-react';
+import { EmptyState, LoadError, LoadingRows } from '@/components/ListStates';
+import { Picker } from '@/components/Picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -11,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { CATEGORIES } from '@/features/import';
 import type { TestCategory } from '@/lib/api';
 import { plural } from '@/lib/plural';
@@ -48,34 +48,6 @@ function filterGroups(groups: CaseGroup[], query: string, category: TestCategory
     .filter((group) => group.cases.length > 0);
 }
 
-interface PickerProps {
-  label: string;
-  value: string | undefined;
-  options: { id: string; name: string }[];
-  onChange: (id: string) => void;
-}
-
-const Picker: React.FC<PickerProps> = ({ label, value, options, onChange }) => (
-  <Select value={value ?? ''} onValueChange={onChange} disabled={!options.length}>
-    <SelectTrigger aria-label={label}>
-      <SelectValue placeholder={`No ${label.toLowerCase()}`} />
-    </SelectTrigger>
-    <SelectContent>
-      {options.map(({ id, name }) => (
-        <SelectItem key={id} value={id}>
-          {name}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-);
-
-const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="grid justify-items-center gap-4 rounded-md border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
-    {children}
-  </div>
-);
-
 export const CasesView: React.FC<CasesViewProps> = ({ search, onSearch }) => {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<TestCategory | typeof ALL>(ALL);
@@ -99,40 +71,27 @@ export const CasesView: React.FC<CasesViewProps> = ({ search, onSearch }) => {
   const renderList = () => {
     if (failed) {
       return (
-        <Alert variant="destructive">
-          <CircleAlert className="size-4" />
-          <AlertTitle>We could not load the tests</AlertTitle>
-          <AlertDescription className="grid justify-items-start gap-3">
-            {failed.error?.message}
-            <Button variant="outline" size="sm" onClick={() => void failed.refetch()}>
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError
+          title="We could not load the tests"
+          error={failed.error}
+          onRetry={() => void failed.refetch()}
+        />
       );
     }
-    if (isLoading) {
-      return (
-        <div className="grid gap-2" role="status" aria-label="Loading tests">
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-10" />
-          ))}
-        </div>
-      );
-    }
+    if (isLoading) return <LoadingRows label="Loading tests" />;
     if (!total) {
       return (
-        <Empty>
+        <EmptyState>
           <p>{project ? `${project.name} has no tests yet.` : 'You have no tests yet.'}</p>
           <Button asChild>
             <Link to="/upload">Import an API</Link>
           </Button>
-        </Empty>
+        </EmptyState>
       );
     }
     if (!shown) {
       return (
-        <Empty>
+        <EmptyState>
           <p>No test matches your filters.</p>
           <Button
             variant="outline"
@@ -143,7 +102,7 @@ export const CasesView: React.FC<CasesViewProps> = ({ search, onSearch }) => {
           >
             Clear filters
           </Button>
-        </Empty>
+        </EmptyState>
       );
     }
     return <CaseList groups={groups} />;
@@ -188,10 +147,20 @@ export const CasesView: React.FC<CasesViewProps> = ({ search, onSearch }) => {
           </SelectContent>
         </Select>
       </div>
-      <p className="mb-3 mt-6 h-5 shrink-0 text-sm text-muted-foreground" role="status">
-        {!isLoading && !failed && total > 0 &&
-          (shown === total ? plural(total, 'test') : `${shown} of ${plural(total, 'test')}`)}
-      </p>
+      <div className="mb-3 mt-6 flex h-9 shrink-0 items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground" role="status">
+          {!isLoading && !failed && total > 0 &&
+            (shown === total ? plural(total, 'test') : `${shown} of ${plural(total, 'test')}`)}
+        </p>
+        {!isLoading && !failed && total > 0 && (
+          <Button asChild variant="outline">
+            <Link to="/runs" search={{ project: project?.id, suite: suite?.id }}>
+              <Play />
+              Run this suite
+            </Link>
+          </Button>
+        )}
+      </div>
       {renderList()}
     </>
   );

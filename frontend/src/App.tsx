@@ -6,11 +6,12 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { HomePage, AuthPage, CasesPage, ComingSoonPage, ImportPage } from './pages';
+import { HomePage, AuthPage, CasesPage, ComingSoonPage, ImportPage, RunsPage } from './pages';
 import { AppShell } from './components/layout/AppShell';
 import { authApi, type User } from './features/auth';
 import type { CasesSearch } from './features/cases';
 import { LegalPage, type LegalPageId } from './features/legal';
+import type { RunsSearch } from './features/runs';
 import { clearSession, getSession, setSession } from './lib/session';
 import { navigateTo, registerNavigateHandler, type AppRoutePath } from './lib/navigation';
 
@@ -101,6 +102,8 @@ function normalizeInitialUrl(): void {
   }
 }
 
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
 function buildAppRouter() {
   const rootRoute = createRootRoute({
     component: RootComponent,
@@ -128,8 +131,8 @@ function buildAppRouter() {
     getParentRoute: () => shellRoute,
     path: '/cases',
     validateSearch: (search: Record<string, unknown>): CasesSearch => ({
-      project: typeof search.project === 'string' ? search.project : undefined,
-      suite: typeof search.suite === 'string' ? search.suite : undefined,
+      project: text(search.project),
+      suite: text(search.suite),
     }),
     component: () => {
       const search = casesRoute.useSearch();
@@ -141,12 +144,16 @@ function buildAppRouter() {
   const runsRoute = createRoute({
     getParentRoute: () => shellRoute,
     path: '/runs',
-    component: () => (
-      <ComingSoonPage
-        title="Test runs"
-        description="Start a run, follow it live and compare it with earlier runs."
-      />
-    ),
+    validateSearch: (search: Record<string, unknown>): RunsSearch => ({
+      project: text(search.project),
+      suite: text(search.suite),
+      run: text(search.run),
+    }),
+    component: () => {
+      const search = runsRoute.useSearch();
+      const navigate = runsRoute.useNavigate();
+      return <RunsPage search={search} onSearch={(next) => void navigate({ search: next })} />;
+    },
   });
 
   const reportsRoute = createRoute({

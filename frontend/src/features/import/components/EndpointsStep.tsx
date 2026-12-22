@@ -61,7 +61,7 @@ const EndpointGroup: React.FC<EndpointGroupProps> = ({ tag, endpoints, flow }) =
             onCheckedChange={(checked) => flow.toggleEndpoints([endpoint.id], checked === true)}
           />
           <MethodLabel method={endpoint.method} />
-          <span className="min-w-0 truncate font-mono text-[13px]">{endpoint.path}</span>
+          <span className="min-w-0 break-all font-mono text-sm sm:truncate font-medium">{endpoint.path}</span>
           {endpoint.deprecated ? (
             <Badge variant="outline" className="font-normal text-muted-foreground">
               Deprecated

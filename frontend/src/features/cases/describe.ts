@@ -1,4 +1,5 @@
 import type { TestAssertion, TestCase } from '@/lib/api';
+import { plainJson } from '@/lib/prettyJson';
 
 const OPERATOR: Record<TestAssertion['operator'], string> = {
   Equal: 'is',
@@ -25,23 +26,13 @@ const SUBJECT: Record<TestAssertion['assertionType'], string> = {
   BodyContains: 'Body',
 };
 
-const parse = (json: string): unknown => {
-  try {
-    return JSON.parse(json);
-  } catch {
-    return json;
-  }
-};
-
-const asText = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
-
 /** For example "Status code is 401". */
 export const describeAssertion = (assertion: TestAssertion): string =>
   [
     SUBJECT[assertion.assertionType],
     assertion.target,
     OPERATOR[assertion.operator],
-    assertion.expectedValueJson && asText(parse(assertion.expectedValueJson)),
+    assertion.expectedValueJson && plainJson(assertion.expectedValueJson),
   ]
     .filter(Boolean)
     .join(' ');
@@ -49,11 +40,5 @@ export const describeAssertion = (assertion: TestAssertion): string =>
 export function expectedStatus({ assertions }: TestCase): string | undefined {
   const json = assertions.find((a) => a.assertionType === 'StatusCode' && a.operator === 'Equal')
     ?.expectedValueJson;
-  return json ? asText(parse(json)) : undefined;
-}
-
-/** Indents JSON and leaves any other text as it is. */
-export function prettyJson(json: string): string {
-  const value = parse(json);
-  return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  return json ? plainJson(json) : undefined;
 }

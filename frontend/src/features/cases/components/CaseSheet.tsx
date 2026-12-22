@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check } from 'lucide-react';
+import { CodeSection, SheetSection } from '@/components/SheetSection';
 import {
   Sheet,
   SheetContent,
@@ -9,14 +10,7 @@ import {
 } from '@/components/ui/sheet';
 import type { Endpoint } from '@/lib/api';
 import type { CaseDetails } from '../api/queries';
-import { describeAssertion, prettyJson } from '../describe';
-
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <section className="grid gap-2">
-    <h3 className="text-sm font-medium">{title}</h3>
-    {children}
-  </section>
-);
+import { describeAssertion } from '../describe';
 
 export interface CaseSheetProps {
   open: boolean;
@@ -41,14 +35,14 @@ export const CaseSheet: React.FC<CaseSheetProps> = ({ open, onClose, item }) => 
           <>
             <SheetHeader className="pr-6 text-left">
               <SheetTitle>{item.testCase.name}</SheetTitle>
-              <SheetDescription className="break-all font-mono text-xs">
+              <SheetDescription className="break-all font-mono text-[13px] font-medium">
                 {item.endpoint.httpMethod} {item.endpoint.path}
               </SheetDescription>
             </SheetHeader>
 
             {item.testCase.description && <p className="text-sm">{item.testCase.description}</p>}
 
-            <Section title="Checks">
+            <SheetSection title="Checks">
               <ul className="grid gap-2 text-sm text-muted-foreground">
                 {item.testCase.assertions.map((assertion) => (
                   <li key={assertion.id} className="flex gap-2">
@@ -57,26 +51,19 @@ export const CaseSheet: React.FC<CaseSheetProps> = ({ open, onClose, item }) => 
                   </li>
                 ))}
               </ul>
-            </Section>
+            </SheetSection>
 
-            {parts.map(
-              ([title, json]) =>
-                json && (
-                  <Section key={title} title={title}>
-                    <pre className="overflow-x-auto rounded-md border bg-muted p-3 font-mono text-xs leading-5">
-                      {prettyJson(json)}
-                    </pre>
-                  </Section>
-                )
-            )}
+            {parts.map(([title, json]) => (
+              <CodeSection key={title} title={title} value={json} />
+            ))}
 
             {item.scenario.testCases.length > 1 && (
-              <Section title="Scenario">
+              <SheetSection title="Scenario">
                 <p className="text-sm text-muted-foreground">
                   Step {item.step} of {item.scenario.testCases.length} in "{item.scenario.name}". The
                   steps run in order.
                 </p>
-              </Section>
+              </SheetSection>
             )}
           </>
         )}
