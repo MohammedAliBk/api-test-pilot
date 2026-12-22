@@ -51,6 +51,7 @@ frontend/
     ├── hooks/                               # Custom application hooks
     ├── lib/                                 # Utilities (cn helper, query client, API client)
     │   └── utils.ts                         # Class merging utility (clsx + tailwind-merge)
+    ├── mocks/                               # MSW handlers and sample data (development and tests only)
     ├── store/                               # Zustand client state stores
     ├── test/                                # Testing setup and mock polyfills
     │   └── setup.ts                         # Vitest setup (jest-dom + ResizeObserver mock)

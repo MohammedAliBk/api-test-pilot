@@ -254,3 +254,17 @@ This log tracks every engineering session on the API Test Pilot frontend.
   - `vitest run`: 23/23 tests passed.
   - `pnpm run build`: Production build succeeded in 9.21s.
 
+---
+
+## Session 2026-12-22: TASK-006 Mock API (MSW) & Contract Layer
+
+- **Operator**: Frontend Agent & Memo (Frontend Developer)
+- **Active Branch**: `feat/fe-mock-contract-layer`, from `Init-service`
+- **Work done**: Provisional contract from the backend document, generated types, typed client, MSW mock layer, tests and docs. Details in `tasks/TASK-006-mock-contract-layer.md`.
+- **Verification**:
+  - `pnpm test`: 40/40 passed, 17 of them for this layer.
+  - `pnpm build` (includes `tsc -b`): passed. No mock code in the production bundle.
+  - `check-tokens`: 0 violations.
+  - `pnpm@12 install --frozen-lockfile`: passed.
+  - Chromium, mocks on: a run went Queued, Running, Failed with 12 finished cases. Mocks off: requests reached the network and no service worker was registered.
+- **Resume here**: Memo reviews the changes. Commit and open the pull request after approval.
