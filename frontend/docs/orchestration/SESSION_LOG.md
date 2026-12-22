@@ -282,4 +282,5 @@ This log tracks every engineering session on the API Test Pilot frontend.
 - **TASK-004**: Added the import page: file, link or sample, endpoint choice and test generation. See `tasks/TASK-004-import-api.md`.
 - **TASK-014**: Fixed registration errors and password rules, and moved the session into an encrypted cookie. See `tasks/TASK-014-auth-session.md`.
 - **TASK-015**: Added the test cases page. See `tasks/TASK-015-test-cases.md`.
+- **TASK-016**: Added the test runs page. See `tasks/TASK-016-test-runs.md`.
 - **Resume here**: Memo reviews the redesign. Commit and open one pull request per task after approval.

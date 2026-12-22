@@ -370,6 +370,7 @@ function schedule(suiteId: string): { testCase: TestCase; slot: number }[] {
 function resultAt(stored: StoredRun, testCase: TestCase, slot: number, now: number): TestResult {
   const { run, cancelledAt } = stored;
   const seed = seedOf.get(testCase.id)!;
+  const environment = db.environments.find((e) => e.id === run.environmentId);
   const start = Date.parse(run.createdAt) + QUEUE_MS + slot * CASE_MS;
   const end = start + CASE_MS;
   const clock = Math.min(now, cancelledAt ?? now);
@@ -403,7 +404,7 @@ function resultAt(stored: StoredRun, testCase: TestCase, slot: number, now: numb
     ...pending,
     status: 'Running',
     attemptCount: 1,
-    requestUrl: API_BASE_URL + seed.path,
+    requestUrl: (environment?.baseUrl ?? API_BASE_URL) + seed.path,
     requestMethod: seed.method,
     requestHeadersJson: testCase.request.headersJson,
     requestBody: testCase.request.bodyJson,

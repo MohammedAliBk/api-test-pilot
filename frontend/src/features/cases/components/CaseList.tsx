@@ -16,7 +16,7 @@ export const CaseList: React.FC<{ groups: CaseGroup[] }> = ({ groups }) => {
           <section key={endpoint.id} aria-label={`${endpoint.httpMethod} ${endpoint.path}`}>
             <h2 className="sticky top-0 flex items-center gap-3 border-b bg-muted px-4 py-2 text-sm">
               <MethodLabel method={endpoint.httpMethod} />
-              <span className="min-w-0 truncate font-mono text-[13px]">{endpoint.path}</span>
+              <span className="min-w-0 break-all font-mono text-sm sm:truncate font-medium">{endpoint.path}</span>
               <span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">
                 {cases.length}
               </span>

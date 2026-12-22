@@ -47,7 +47,7 @@ frontend/
     ├── components/                          # Shared UI and domain components
     │   ├── ui/                              # Stock shadcn/ui components, not modified
     │   └── layout/                          # App shell, sidebar and page header
-    ├── features/                            # Feature slices (auth, cases, import, legal)
+    ├── features/                            # Feature slices (auth, cases, import, legal, runs)
     ├── hooks/                               # Custom application hooks
     ├── lib/                                 # Utilities (cn helper, query client, API client)
     │   ├── session/                         # Encrypted session cookie
