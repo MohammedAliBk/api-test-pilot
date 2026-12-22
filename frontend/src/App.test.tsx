@@ -141,7 +141,7 @@ describe('App Root Harness (TanStack Router)', () => {
     });
     expect(screen.getByText(/Explicit Authorization Required/i)).toBeInTheDocument();
 
-    const backBtn = screen.getAllByRole('button', { name: /back to sign in|return to sign in/i })[0];
+    const backBtn = screen.getByRole('button', { name: 'Back to sign in' });
     fireEvent.click(backBtn);
 
     await waitFor(() => {
@@ -160,7 +160,7 @@ describe('App Root Harness (TanStack Router)', () => {
     });
     expect(screen.getByText(/Zero Client Plain-Text Secrets/i)).toBeInTheDocument();
 
-    const backBtn = screen.getAllByRole('button', { name: /back to sign in|return to sign in/i })[0];
+    const backBtn = screen.getByRole('button', { name: 'Back to sign in' });
     fireEvent.click(backBtn);
 
     await waitFor(() => {
@@ -168,5 +168,14 @@ describe('App Root Harness (TanStack Router)', () => {
     });
     expect(window.location.pathname).toBe('/login');
     expect(window.location.href.includes('#')).toBe(false);
+  });
+
+  it('switches between the legal pages from the tabs', async () => {
+    window.history.replaceState({}, '', '/terms');
+    renderWithProviders(<App />);
+
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Privacy' }), { button: 0 });
+    expect(await screen.findByRole('heading', { name: 'Privacy Policy' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/privacy');
   });
 });

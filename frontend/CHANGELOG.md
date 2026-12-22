@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- TASK-013: Redesigned the Terms of Service and Privacy Policy pages.
 - TASK-012: Redesigned sign-in and sign-up.
 - TASK-011: Added the brand theme, stock shadcn/ui components, app shell and main routes.
 

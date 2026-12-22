@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { HomePage, AuthPage, ComingSoonPage, TermsPage, PrivacyPage } from './pages';
+import { HomePage, AuthPage, ComingSoonPage } from './pages';
 import { AppShell } from './components/layout/AppShell';
 import {
   authApi,
@@ -16,6 +16,7 @@ import {
   USER_KEY,
   type User,
 } from './features/auth';
+import { LegalPage, type LegalPageId } from './features/legal';
 import { navigateTo, registerNavigateHandler, type AppRoutePath } from './lib/navigation';
 
 interface AuthSessionContextValue {
@@ -74,24 +75,15 @@ const LoginRouteComponent: React.FC = () => {
   return <AuthPage onAuthSuccess={onAuthSuccess} />;
 };
 
-const TermsRouteComponent: React.FC = () => {
+const LegalRoute: React.FC<{ page: LegalPageId }> = ({ page }) => {
   const { currentUser } = useContext(AuthSessionContext);
   return (
-    <TermsPage
-      onBack={() => {
-        navigateTo(currentUser ? '/' : '/login');
-      }}
-    />
-  );
-};
-
-const PrivacyRouteComponent: React.FC = () => {
-  const { currentUser } = useContext(AuthSessionContext);
-  return (
-    <PrivacyPage
-      onBack={() => {
-        navigateTo(currentUser ? '/' : '/login');
-      }}
+    <LegalPage
+      // Remount, so the contents list starts from the first section again.
+      key={page}
+      page={page}
+      backLabel={currentUser ? 'Back to overview' : 'Back to sign in'}
+      onBack={() => navigateTo(currentUser ? '/' : '/login')}
     />
   );
 };
@@ -184,13 +176,13 @@ function buildAppRouter() {
   const termsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/terms',
-    component: TermsRouteComponent,
+    component: () => <LegalRoute page="terms" />,
   });
 
   const privacyRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/privacy',
-    component: PrivacyRouteComponent,
+    component: () => <LegalRoute page="privacy" />,
   });
 
   const catchAllRoute = createRoute({
@@ -216,6 +208,7 @@ function buildAppRouter() {
   return createRouter({
     routeTree,
     defaultPreload: 'intent',
+    scrollRestoration: true,
   });
 }
 

@@ -47,7 +47,7 @@ frontend/
     ├── components/                          # Shared UI and domain components
     │   ├── ui/                              # Stock shadcn/ui components, not modified
     │   └── layout/                          # App shell, sidebar and page header
-    ├── features/                            # Feature slices (Import, Explorer, Runs, Results)
+    ├── features/                            # Feature slices (auth, legal)
     ├── hooks/                               # Custom application hooks
     ├── lib/                                 # Utilities (cn helper, query client, API client)
     │   └── utils.ts                         # Class merging utility (clsx + tailwind-merge)
