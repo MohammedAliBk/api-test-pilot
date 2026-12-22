@@ -25,12 +25,9 @@ describe('App Root Harness (TanStack Router)', () => {
     renderWithProviders(<App />);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sign in to Drag API' })).toBeInTheDocument();
     });
-    expect(
-      screen.getByRole('heading', { name: /api testing (is )?faster than ever/i })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sign in to drag api/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Overview' })
     ).not.toBeInTheDocument();
@@ -99,10 +96,28 @@ describe('App Root Harness (TanStack Router)', () => {
     }
   });
 
+  it('follows the system theme', async () => {
+    const original = window.matchMedia;
+    let onChange: (event: { matches: boolean }) => void = () => {};
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('light'),
+      addEventListener: (_: string, listener: typeof onChange) => {
+        if (query.includes('light')) onChange = listener;
+      },
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+
+    renderWithProviders(<App />);
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    onChange({ matches: false });
+    expect(document.documentElement).not.toHaveAttribute('data-theme');
+    window.matchMedia = original;
+  });
+
   it('sends a signed-out visitor from an app screen to /login', async () => {
     window.history.replaceState({}, '', '/runs');
     renderWithProviders(<App />);
-    expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in to Drag API' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/login');
   });
 
@@ -110,11 +125,11 @@ describe('App Root Harness (TanStack Router)', () => {
     window.history.replaceState({}, '', '/login');
     renderWithProviders(<App />);
 
-    const toggleBtn = await screen.findByRole('button', { name: /sign up for free/i });
+    const toggleBtn = await screen.findByRole('button', { name: 'Create an account' });
     fireEvent.click(toggleBtn);
 
     expect(screen.getByRole('heading', { name: /create your account/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toBeInTheDocument();
   });
 
   it('renders separate Terms of Service page on clean /terms route and returns to /login', async () => {
@@ -130,7 +145,7 @@ describe('App Root Harness (TanStack Router)', () => {
     fireEvent.click(backBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sign in to Drag API' })).toBeInTheDocument();
     });
     expect(window.location.pathname).toBe('/login');
     expect(window.location.href.includes('#')).toBe(false);
@@ -149,7 +164,7 @@ describe('App Root Harness (TanStack Router)', () => {
     fireEvent.click(backBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sign in to Drag API' })).toBeInTheDocument();
     });
     expect(window.location.pathname).toBe('/login');
     expect(window.location.href.includes('#')).toBe(false);

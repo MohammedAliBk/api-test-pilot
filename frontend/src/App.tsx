@@ -71,11 +71,7 @@ const LoginRouteComponent: React.FC = () => {
 
   if (currentUser) return null;
 
-  return (
-    <div className="relative min-h-screen w-full max-w-full overflow-x-hidden">
-      <AuthPage onAuthSuccess={onAuthSuccess} />
-    </div>
-  );
+  return <AuthPage onAuthSuccess={onAuthSuccess} />;
 };
 
 const TermsRouteComponent: React.FC = () => {

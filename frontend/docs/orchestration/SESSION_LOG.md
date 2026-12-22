@@ -277,4 +277,5 @@ This log tracks every engineering session on the API Test Pilot frontend.
 - **Decision**: DEC-018. Memo chose the design from interactive prototypes.
 
 - **TASK-011**: Added the brand theme, stock shadcn/ui components, app shell and main routes. See `tasks/TASK-011-brand-theme-shell.md`.
+- **TASK-012**: Redesigned sign-in and sign-up. See `tasks/TASK-012-sign-in-redesign.md`.
 - **Resume here**: Memo reviews the redesign. Commit and open one pull request per task after approval.

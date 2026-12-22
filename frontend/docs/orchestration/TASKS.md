@@ -16,6 +16,7 @@ This registry tracks all engineering tasks for the API Test Pilot frontend.
 | TASK-010 | Home Page & App Shell Pipeline (Sidebar, Legal Pages & Routing) | DONE | feat/fe-home-shell | 0.0.1-alpha | 2026-11-19 | 2026-11-19 | TASK-009 |
 | TASK-006 | Mock API (MSW) & Contract Layer | READY_FOR_REVIEW | feat/fe-mock-contract-layer | 0.0.1-alpha | 2026-10-25 | 2026-12-22 | TASK-002 |
 | TASK-011 | Brand Theme & App Shell | READY_FOR_REVIEW | feat/fe-brand-shell | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-010 |
+| TASK-012 | Sign-in Redesign | READY_FOR_REVIEW | feat/fe-sign-in-redesign | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-011 |
 
 ---
 

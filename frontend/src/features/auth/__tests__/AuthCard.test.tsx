@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AuthCard } from '../components/AuthCard';
 
 describe('AuthCard Component', () => {
-  it('renders sign in view with all standard fields and 36px controls', () => {
+  it('renders sign in view with its fields', () => {
     const onToggleMode = vi.fn();
     const onSubmit = vi.fn();
 
@@ -15,17 +15,15 @@ describe('AuthCard Component', () => {
       />
     );
 
-    expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^email address$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
-    expect(screen.queryByText(/keep me signed in for 30 days/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in to Drag API' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
 
-    const submitBtn = screen.getByRole('button', { name: /sign in to drag api/i });
+    const submitBtn = screen.getByRole('button', { name: 'Sign in' });
     expect(submitBtn).toBeInTheDocument();
-    expect(submitBtn).toHaveClass('min-h-[36px]');
   });
 
-  it('renders sign up view with full name field and password strength meter', () => {
+  it('renders sign up view with full name field and password rules', () => {
     const onToggleMode = vi.fn();
     const onSubmit = vi.fn();
 
@@ -38,38 +36,34 @@ describe('AuthCard Component', () => {
     );
 
     expect(screen.getByRole('heading', { name: /create your account/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
-    expect(screen.getByText(/password strength/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toBeInTheDocument();
+    expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
     expect(screen.getByText(/i agree to the/i)).toBeInTheDocument();
 
-    const submitBtn = screen.getByRole('button', { name: /create account/i });
-    expect(submitBtn).toBeInTheDocument();
-    expect(submitBtn).toBeDisabled();
+    const submitBtn = screen.getByRole('button', { name: 'Create account' });
+    expect(submitBtn).toBeEnabled();
   });
 
-  it('disables create account button until user agrees to terms and privacy policy', () => {
-    const onToggleMode = vi.fn();
-    const onSubmit = vi.fn();
+  it('asks for consent to the terms before creating an account', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<AuthCard mode="signup" onToggleMode={vi.fn()} onSubmit={onSubmit} />);
 
-    render(
-      <AuthCard
-        mode="signup"
-        onToggleMode={onToggleMode}
-        onSubmit={onSubmit}
-      />
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mona Adel' } });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'mona@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'P@ssword123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText(/you must agree to the terms/i)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        email: 'mona@example.com',
+        password: 'P@ssword123',
+        displayName: 'Mona Adel',
+      })
     );
-
-    const submitBtn = screen.getByRole('button', { name: /create account/i });
-    expect(submitBtn).toBeDisabled();
-
-    const termsCheckbox = screen.getByRole('checkbox');
-    expect(termsCheckbox).not.toBeChecked();
-
-    fireEvent.click(termsCheckbox);
-    expect(submitBtn).not.toBeDisabled();
-
-    fireEvent.click(termsCheckbox);
-    expect(submitBtn).toBeDisabled();
   });
 
   it('triggers onToggleMode when clicking switch button', () => {
@@ -84,7 +78,7 @@ describe('AuthCard Component', () => {
       />
     );
 
-    const toggleBtn = screen.getByRole('button', { name: /sign up for free/i });
+    const toggleBtn = screen.getByRole('button', { name: 'Create an account' });
     fireEvent.click(toggleBtn);
     expect(onToggleMode).toHaveBeenCalledTimes(1);
   });
@@ -100,7 +94,7 @@ describe('AuthCard Component', () => {
       />
     );
 
-    const submitBtn = screen.getByRole('button', { name: /sign in to drag api/i });
+    const submitBtn = screen.getByRole('button', { name: 'Sign in' });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -120,7 +114,7 @@ describe('AuthCard Component', () => {
       />
     );
 
-    const passwordInput = screen.getByPlaceholderText('••••••••••••');
+    const passwordInput = screen.getByLabelText('Password');
     expect(passwordInput).toHaveAttribute('type', 'password');
 
     const toggleEye = screen.getByRole('button', { name: /show password/i });
@@ -163,7 +157,7 @@ describe('AuthCard Component', () => {
       />
     );
 
-    const submitBtn = screen.getByRole('button', { name: /please wait/i });
+    const submitBtn = screen.getByRole('button', { name: 'Signing in' });
     expect(submitBtn).toBeDisabled();
   });
 
@@ -178,10 +172,10 @@ describe('AuthCard Component', () => {
       />
     );
 
-    const emailInput = screen.getByPlaceholderText('developer@example.com');
+    const emailInput = screen.getByPlaceholderText('name@example.com');
     fireEvent.change(emailInput, { target: { value: 'invalid-email-address' } });
 
-    const submitBtn = screen.getByRole('button', { name: /sign in to drag api/i });
+    const submitBtn = screen.getByRole('button', { name: 'Sign in' });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -202,19 +196,19 @@ describe('AuthCard Component', () => {
       />
     );
 
-    const emailInput = screen.getByPlaceholderText('developer@example.com');
-    const passwordInput = screen.getByPlaceholderText('••••••••••••');
+    const emailInput = screen.getByPlaceholderText('name@example.com');
+    const passwordInput = screen.getByLabelText('Password');
 
-    fireEvent.change(emailInput, { target: { value: 'tester@apitestpilot.com' } });
+    fireEvent.change(emailInput, { target: { value: 'tester@example.com' } });
     fireEvent.change(passwordInput, { target: { value: 'P@ssword123' } });
 
-    const submitBtn = screen.getByRole('button', { name: /sign in to drag api/i });
+    const submitBtn = screen.getByRole('button', { name: 'Sign in' });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       expect(onSubmit).toHaveBeenCalledWith({
-        email: 'tester@apitestpilot.com',
+        email: 'tester@example.com',
         password: 'P@ssword123',
         rememberMe: false,
       });
