@@ -26,13 +26,13 @@ export const TermsPage : React.FC<TermsPageProps> = ({ onBack }) => {
             type="button"
             onClick={handleBack}
             className="flex items-center gap-2 cursor-pointer focus:outline-none"
-            title="Return to ApiTestPilot"
+            title="Return to Drag API"
           >
             <div className="w-8 h-8 rounded-control border border-input bg-secondary flex items-center justify-center p-1.5 shadow-scalar-1">
-              <Logo size={22} showWordmark={false} />
+              <Logo />
             </div>
             <span className="font-display font-bold tracking-tight text-foreground text-sm sm:text-base">
-              ApiTest<span className="gradient-text">Pilot</span>
+              Drag API
             </span>
           </button>
           <span className="text-muted-foreground text-xs hidden sm:inline">&bull;</span>
@@ -80,7 +80,7 @@ export const TermsPage : React.FC<TermsPageProps> = ({ onBack }) => {
               Acceptance of Terms
             </h2>
             <p>
-              These Terms of Service represent a binding legal contract between you and API Test Pilot. Accessing our service, importing OpenAPI specifications, creating an account via email or Google SSO, or utilizing background execution workers establishes complete acceptance of these Terms.
+              These Terms of Service represent a binding legal contract between you and Drag API. Accessing our service, importing OpenAPI specifications, creating an account via email or Google SSO, or utilizing background execution workers establishes complete acceptance of these Terms.
             </p>
           </section>
 
@@ -91,7 +91,7 @@ export const TermsPage : React.FC<TermsPageProps> = ({ onBack }) => {
               Permitted Use &amp; Target Endpoint Authorization
             </h2>
             <p>
-              API Test Pilot issues synthetic HTTP requests and validation assertions against target URLs designated by you. Because test executions may generate load or simulate edge cases, you strictly agree to the following conditions :
+              Drag API issues synthetic HTTP requests and validation assertions against target URLs designated by you. Because test executions may generate load or simulate edge cases, you strictly agree to the following conditions :
             </p>
             <ul className="list-disc list-inside space-y-1.5 pl-1.5">
               <li>
@@ -101,7 +101,7 @@ export const TermsPage : React.FC<TermsPageProps> = ({ onBack }) => {
                 <strong className="text-foreground">Restricted Ingress &amp; Loopback Prohibition :</strong> Automated workers are strictly prohibited from targeting private loopback addresses, local subnet ranges (RFC 1918), internal cloud metadata IP addresses , or non-public services without specialized zero-trust agent authorization.
               </li>
               <li>
-                <strong className="text-foreground">No Denial-of-Service or Exploitation :</strong> You may not use API Test Pilot to conduct denial-of-service (DDoS) attacks, unauthorized vulnerability fuzzing, credential stuffing, or destructive payloads intended to impair third-party services.
+                <strong className="text-foreground">No Denial-of-Service or Exploitation :</strong> You may not use Drag API to conduct denial-of-service (DDoS) attacks, unauthorized vulnerability fuzzing, credential stuffing, or destructive payloads intended to impair third-party services.
               </li>
             </ul>
           </section>
@@ -113,7 +113,7 @@ export const TermsPage : React.FC<TermsPageProps> = ({ onBack }) => {
               Deterministic Validation Proof vs. AI Heuristic Analysis
             </h2>
             <p>
-              API Test Pilot maintains strict technical and visual segregation between deterministic validation proof and AI-assisted analysis :
+              Drag API maintains strict technical and visual segregation between deterministic validation proof and AI-assisted analysis :
             </p>
 
             <ul className="list-disc list-inside space-y-1.5 pl-1.5">
@@ -133,7 +133,7 @@ export const TermsPage : React.FC<TermsPageProps> = ({ onBack }) => {
               Intellectual Property &amp; Customer Schemas
             </h2>
             <p>
-              You retain all right, title, and interest in and to your OpenAPI specifications, endpoint definitions, payload schemas, and test results. API Test Pilot does not claim ownership over any customer-provided specifications. We do not sell, rent, or distribute your proprietary API schemas to third parties or use them to train public foundation models without explicit agreement.
+              You retain all right, title, and interest in and to your OpenAPI specifications, endpoint definitions, payload schemas, and test results. Drag API does not claim ownership over any customer-provided specifications. We do not sell, rent, or distribute your proprietary API schemas to third parties or use them to train public foundation models without explicit agreement.
             </p>
           </section>
 
@@ -166,7 +166,7 @@ export const TermsPage : React.FC<TermsPageProps> = ({ onBack }) => {
         {/* Page Footer CTA */}
         <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
-            <span>API Test Pilot</span>
+            <span>Drag API</span>
             <span className="text-muted-foreground text-xs hidden sm:inline">&bull;</span>
             <span className="text-muted-foreground text-xs font-mono hidden sm:inline">Legal Terms</span>
           </div>

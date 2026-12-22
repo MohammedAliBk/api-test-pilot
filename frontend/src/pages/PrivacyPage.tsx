@@ -26,13 +26,13 @@ export const PrivacyPage : React.FC<PrivacyPageProps> = ({ onBack }) => {
             type="button"
             onClick={handleBack}
             className="flex items-center gap-2 cursor-pointer focus:outline-none"
-            title="Return to ApiTestPilot"
+            title="Return to Drag API"
           >
             <div className="w-8 h-8 rounded-control border border-input bg-secondary flex items-center justify-center p-1.5 shadow-scalar-1">
-              <Logo size={22} showWordmark={false} />
+              <Logo />
             </div>
             <span className="font-display font-bold tracking-tight text-foreground text-sm sm:text-base">
-              ApiTest<span className="gradient-text">Pilot</span>
+              Drag API
             </span>
           </button>
           <span className="text-muted-foreground text-xs hidden sm:inline">&bull;</span>
@@ -103,7 +103,7 @@ export const PrivacyPage : React.FC<PrivacyPageProps> = ({ onBack }) => {
               Handling of Sensitive Credentials &amp; API Keys
             </h2>
             <p>
-              API Test Pilot incorporates an engineering-grade secret management architecture :
+              Drag API incorporates an engineering-grade secret management architecture :
             </p>
             <ul className="list-disc list-inside space-y-1.5 pl-1.5">
               <li>
@@ -199,7 +199,7 @@ export const PrivacyPage : React.FC<PrivacyPageProps> = ({ onBack }) => {
         {/* Page Footer CTA */}
         <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
-            <span>API Test Pilot</span>
+            <span>Drag API</span>
             <span className="text-muted-foreground text-xs hidden sm:inline">&bull;</span>
             <span className="text-muted-foreground text-xs font-mono hidden sm:inline">Legal Terms</span>
           </div>

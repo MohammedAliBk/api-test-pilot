@@ -268,3 +268,13 @@ This log tracks every engineering session on the API Test Pilot frontend.
   - `pnpm@12 install --frozen-lockfile`: passed.
   - Chromium, mocks on: a run went Queued, Running, Failed with 12 finished cases. Mocks off: requests reached the network and no service worker was registered.
 - **Resume here**: Memo reviews the changes. Commit and open the pull request after approval.
+
+---
+
+## Session 2026-12-22: Redesign
+
+- **Operator**: Frontend Agent & Memo (Frontend Developer)
+- **Decision**: DEC-018. Memo chose the design from interactive prototypes.
+
+- **TASK-011**: Added the brand theme, stock shadcn/ui components, app shell and main routes. See `tasks/TASK-011-brand-theme-shell.md`.
+- **Resume here**: Memo reviews the redesign. Commit and open one pull request per task after approval.

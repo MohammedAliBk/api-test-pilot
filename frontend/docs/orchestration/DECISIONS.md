@@ -238,3 +238,20 @@ This document is the chronological log of all architectural, library, schema, an
 - **Decision**: Option 1. Memo approved the plan with the mock layer; the MSW major version and the provisional file are the agent's proposal, pending Memo's review.
 - **Rationale**: Screens are written against the same client and types they will use in production, so switching to the real API means turning the mocks off.
 - **Consequences**: New dev dependency `msw`. The YAML must follow the backend document until the backend exports its own. See `docs/architecture/api-contract.md`.
+
+---
+
+### DEC-018: Brand Identity v1.0 & Unmodified shadcn/ui
+- **Date**: 2026-12-22
+- **Related Task**: TASK-011, TASK-012, TASK-013, TASK-004
+- **Question**: Which look, name and component rules does the redesigned frontend follow?
+- **Decision**: Directed by Memo (2026-12-22):
+  1. Colours come from the Visual Identity Guidelines v1.0. Sizes and shapes come from shadcn/ui.
+  2. Library components are used without modification.
+  3. The product name in the UI is **Drag API**.
+  4. Only the sign-in page has an animation, and only on large screens.
+- **Rationale**: One calm, consistent look that follows the brand and stays easy to update from the library.
+- **Consequences**:
+  - Supersedes the palettes of DEC-012 and DEC-013, and the custom 36px, focus and radius treatments of DEC-007.
+  - The guidelines name the product "API test Automation" and ask for an unrotated, single-colour logo. The name and the sign-in animation differ from them by Memo's choice.
+  - Prototype: https://claude.ai/artifact/NLJ2VzqkqoG4CWLrTsoME5 (private to Memo).

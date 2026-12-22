@@ -56,11 +56,11 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
                 borderColor: 'var(--color-line-strong)',
               }}
             >
-              <Logo size={30} showWordmark={false} />
+              <Logo />
             </div>
             <div>
               <span className="font-display font-bold tracking-tight text-white text-xl select-none">
-                ApiTest<span className="gradient-text">Pilot</span>
+                Drag API
               </span>
             </div>
           </div>

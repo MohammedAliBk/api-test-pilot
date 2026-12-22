@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Logo } from '@/components/ui/Logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -127,28 +128,10 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       {/* Mobile Branding Header (Visible <= 900px) */}
       <div className="min-[901px]:hidden flex items-center gap-2.5 mb-2.5 sm:mb-4">
         <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-control border border-input bg-secondary flex items-center justify-center p-1 shadow-scalar-1">
-          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
-            <defs>
-              <linearGradient id="auth-card-mob-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="var(--primary)" />
-                <stop offset="100%" stopColor="var(--sidebar-primary)" />
-              </linearGradient>
-            </defs>
-            <g stroke="url(#auth-card-mob-grad)" strokeWidth="1.8" opacity="0.6">
-              <line x1="14" y1="32" x2="50" y2="16" />
-              <line x1="50" y1="16" x2="36" y2="50" />
-              <line x1="36" y1="50" x2="14" y2="32" />
-            </g>
-            <path d="M14 32 L50 16 L36 50 L30 36 Z" fill="url(#auth-card-mob-grad)" opacity="0.95" />
-            <g fill="var(--card)" stroke="url(#auth-card-mob-grad)" strokeWidth="2.2">
-              <circle cx="14" cy="32" r="3.4" />
-              <circle cx="50" cy="16" r="3.4" />
-              <circle cx="36" cy="50" r="3.4" />
-            </g>
-          </svg>
+          <Logo />
         </div>
         <span className="font-display font-bold tracking-tight text-card-foreground text-sm sm:text-base">
-          ApiTest<span className="gradient-text">Pilot</span>
+          Drag API
         </span>
       </div>
 
@@ -311,7 +294,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({
                   <span>Please wait...</span>
                 </>
               ) : (
-                <span>Sign In to Test Pilot</span>
+                <span>Sign In to Drag API</span>
               )}
             </Button>
           </form>

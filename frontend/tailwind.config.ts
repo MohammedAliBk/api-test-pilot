@@ -4,7 +4,6 @@ import preset from './design/reference/tailwind.preset.js';
 import tailwindcssAnimate from 'tailwindcss-animate';
 
 export default {
-  darkMode: ['class'],
   presets: [preset],
   content: [
     './index.html',

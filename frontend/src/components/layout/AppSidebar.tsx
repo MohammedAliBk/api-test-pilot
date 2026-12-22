@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link, useLocation } from '@tanstack/react-router';
 import { Logo } from '@/components/ui/Logo';
 import {
   Sidebar,
@@ -6,119 +7,64 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar';
-import {
-  LayoutDashboard,
-  FileCode2,
-  Activity,
-  Sparkles,
-  KeyRound,
-  Settings,
-} from 'lucide-react';
-import { NavUser } from './NavUser';
+import { NAV_ITEMS } from './navItems';
+import { NavUser, type NavUserProps } from './NavUser';
 
-export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
-  currentRoute?: string;
-  onNavigate?: (route: string) => void;
-  onSignOut?: () => void;
-  userEmail?: string;
-  userName?: string;
-}
+export const AppSidebar: React.FC<NavUserProps> = (user) => {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const { setOpenMobile } = useSidebar();
+  const closeOnMobile = () => setOpenMobile(false);
 
-const navItems = [
-  { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, badge: undefined },
-  { id: 'specs', label: 'OpenAPI Specs', icon: FileCode2, badge: 'Soon' },
-  { id: 'runs', label: 'Test Matrix', icon: Activity, badge: undefined },
-  { id: 'recovery', label: 'AI Recovery', icon: Sparkles, badge: 'AI' },
-  { id: 'secrets', label: 'Secrets & Keys', icon: KeyRound, badge: undefined },
-  { id: 'settings', label: 'Settings', icon: Settings, badge: undefined },
-];
-
-export const AppSidebar: React.FC<AppSidebarProps> = ({
-  currentRoute = 'dashboard',
-  onNavigate,
-  onSignOut,
-  userEmail = 'developer@apitestpilot.com',
-  userName = 'Developer',
-  ...props
-}) => {
   return (
-    <Sidebar collapsible="icon" {...props}>
-      {/* Brand Header (Logo Only — shrinks cleanly in collapsible="icon" mode) */}
-      <SidebarHeader>
-        <SidebarMenu>
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="flex-row items-center group-data-[collapsible=icon]:flex-col">
+        <SidebarMenu className="min-w-0 flex-1">
           <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              onClick={() => onNavigate?.('dashboard')}
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground cursor-pointer"
-            >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-control border border-sidebar-border bg-secondary p-1.5 shadow-scalar-1 shrink-0">
-                <Logo size={20} showWordmark={false} />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-display font-bold tracking-tight text-sidebar-foreground">
-                  ApiTest<span className="gradient-text">Pilot</span>
-                </span>
-                <span className="truncate text-2xs font-mono text-sidebar-foreground/60">
-                  v0.0.1-alpha
-                </span>
-              </div>
+            <SidebarMenuButton asChild size="lg">
+              <Link to="/" onClick={closeOnMobile}>
+                <Logo className="size-10 group-data-[collapsible=icon]:size-8" />
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">Drag API</span>
+                  <span className="truncate text-xs text-muted-foreground">API test automation</span>
+                </div>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <SidebarTrigger className="shrink-0" />
       </SidebarHeader>
 
-      {/* Main Platform Workspace Navigation */}
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Platform Workspace</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentRoute === item.id;
-                return (
-                  <SidebarMenuItem key={item.id}>
-                    <SidebarMenuButton
-                      tooltip={item.label}
-                      isActive={isActive}
-                      onClick={() => onNavigate?.(item.id)}
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span>{item.label}</span>
+        <nav aria-label="Main navigation">
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+                  <SidebarMenuItem key={to}>
+                    <SidebarMenuButton asChild tooltip={label} isActive={pathname === to}>
+                      <Link to={to} onClick={closeOnMobile}>
+                        <Icon aria-hidden="true" />
+                        <span>{label}</span>
+                      </Link>
                     </SidebarMenuButton>
-                    {item.badge && (
-                      <SidebarMenuBadge className="rounded-control border border-sidebar-border bg-secondary px-1.5 py-0.5 text-2xs font-mono font-semibold uppercase text-secondary-foreground">
-                        {item.badge}
-                      </SidebarMenuBadge>
-                    )}
                   </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </nav>
       </SidebarContent>
 
-      {/* Official shadcn SidebarFooter with NavUser dropdown */}
       <SidebarFooter>
-        <NavUser
-          userName={userName}
-          userEmail={userEmail}
-          onSignOut={onSignOut}
-        />
+        <NavUser {...user} />
       </SidebarFooter>
-
-      {/* Interactive Sidebar Rail for collapsing/expanding */}
-      <SidebarRail />
     </Sidebar>
   );
 };

@@ -20,7 +20,7 @@ describe('AuthCard Component', () => {
     expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
     expect(screen.queryByText(/keep me signed in for 30 days/i)).not.toBeInTheDocument();
 
-    const submitBtn = screen.getByRole('button', { name: /sign in to test pilot/i });
+    const submitBtn = screen.getByRole('button', { name: /sign in to drag api/i });
     expect(submitBtn).toBeInTheDocument();
     expect(submitBtn).toHaveClass('min-h-[36px]');
   });
@@ -100,7 +100,7 @@ describe('AuthCard Component', () => {
       />
     );
 
-    const submitBtn = screen.getByRole('button', { name: /sign in to test pilot/i });
+    const submitBtn = screen.getByRole('button', { name: /sign in to drag api/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -181,7 +181,7 @@ describe('AuthCard Component', () => {
     const emailInput = screen.getByPlaceholderText('developer@example.com');
     fireEvent.change(emailInput, { target: { value: 'invalid-email-address' } });
 
-    const submitBtn = screen.getByRole('button', { name: /sign in to test pilot/i });
+    const submitBtn = screen.getByRole('button', { name: /sign in to drag api/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -208,7 +208,7 @@ describe('AuthCard Component', () => {
     fireEvent.change(emailInput, { target: { value: 'tester@apitestpilot.com' } });
     fireEvent.change(passwordInput, { target: { value: 'P@ssword123' } });
 
-    const submitBtn = screen.getByRole('button', { name: /sign in to test pilot/i });
+    const submitBtn = screen.getByRole('button', { name: /sign in to drag api/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {

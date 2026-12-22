@@ -56,6 +56,8 @@ const PATTERNS = [
       'text-[12px]',
       'text-[10px]',
       'text-[1.15em]',
+      'text-[0.8rem]', // stock shadcn/ui form.tsx
+      'max-w-[65ch]', // reading width
       'min-h-[36px]',
       'px-3.5',
       'py-2.5',

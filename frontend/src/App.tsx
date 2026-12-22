@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { HomePage, AuthPage, TermsPage, PrivacyPage } from './pages';
+import { HomePage, AuthPage, ComingSoonPage, TermsPage, PrivacyPage } from './pages';
 import { AppShell } from './components/layout/AppShell';
 import {
   authApi,
@@ -34,8 +34,9 @@ const RootComponent: React.FC = () => {
   return <Outlet />;
 };
 
-const HomeRouteComponent: React.FC = () => {
-  const { currentUser, onAuthSuccess, onSignOut } = useContext(AuthSessionContext);
+/** Guards every app screen and keeps the shell mounted between them. */
+const ShellRouteComponent: React.FC = () => {
+  const { currentUser, onSignOut } = useContext(AuthSessionContext);
 
   useEffect(() => {
     if (!currentUser) {
@@ -43,32 +44,24 @@ const HomeRouteComponent: React.FC = () => {
     }
   }, [currentUser]);
 
-  if (!currentUser) {
-    return (
-      <div className="relative min-h-screen w-full max-w-full overflow-x-hidden">
-        <AuthPage onAuthSuccess={onAuthSuccess} />
-      </div>
-    );
-  }
-
-  const displayUserName =
-    currentUser.displayName ||
-    (currentUser.email ? currentUser.email.split('@')[0] : 'Developer');
+  if (!currentUser) return null;
 
   return (
     <AppShell
-      currentRoute="dashboard"
       onSignOut={onSignOut}
-      userName={displayUserName}
+      userName={
+        currentUser.displayName ||
+        (currentUser.email ? currentUser.email.split('@')[0] : 'Developer')
+      }
       userEmail={currentUser.email}
     >
-      <HomePage />
+      <Outlet />
     </AppShell>
   );
 };
 
 const LoginRouteComponent: React.FC = () => {
-  const { currentUser, onAuthSuccess, onSignOut } = useContext(AuthSessionContext);
+  const { currentUser, onAuthSuccess } = useContext(AuthSessionContext);
 
   useEffect(() => {
     if (currentUser) {
@@ -76,22 +69,7 @@ const LoginRouteComponent: React.FC = () => {
     }
   }, [currentUser]);
 
-  if (currentUser) {
-    const displayUserName =
-      currentUser.displayName ||
-      (currentUser.email ? currentUser.email.split('@')[0] : 'Developer');
-
-    return (
-      <AppShell
-        currentRoute="dashboard"
-        onSignOut={onSignOut}
-        userName={displayUserName}
-        userEmail={currentUser.email}
-      >
-        <HomePage />
-      </AppShell>
-    );
-  }
+  if (currentUser) return null;
 
   return (
     <div className="relative min-h-screen w-full max-w-full overflow-x-hidden">
@@ -145,10 +123,60 @@ function buildAppRouter() {
     component: RootComponent,
   });
 
-  const indexRoute = createRoute({
+  const shellRoute = createRoute({
     getParentRoute: () => rootRoute,
+    id: 'shell',
+    component: ShellRouteComponent,
+  });
+
+  const indexRoute = createRoute({
+    getParentRoute: () => shellRoute,
     path: '/',
-    component: HomeRouteComponent,
+    component: HomePage,
+  });
+
+  const uploadRoute = createRoute({
+    getParentRoute: () => shellRoute,
+    path: '/upload',
+    component: () => (
+      <ComingSoonPage
+        title="Upload API spec"
+        description="Add an OpenAPI or Swagger file to generate test cases from its endpoints."
+      />
+    ),
+  });
+
+  const casesRoute = createRoute({
+    getParentRoute: () => shellRoute,
+    path: '/cases',
+    component: () => (
+      <ComingSoonPage
+        title="Test cases"
+        description="Review the generated test cases before you run them."
+      />
+    ),
+  });
+
+  const runsRoute = createRoute({
+    getParentRoute: () => shellRoute,
+    path: '/runs',
+    component: () => (
+      <ComingSoonPage
+        title="Test runs"
+        description="Start a run, follow it live and compare it with earlier runs."
+      />
+    ),
+  });
+
+  const reportsRoute = createRoute({
+    getParentRoute: () => shellRoute,
+    path: '/reports',
+    component: () => (
+      <ComingSoonPage
+        title="Reports"
+        description="See what passed, what failed and why."
+      />
+    ),
   });
 
   const loginRoute = createRoute({
@@ -170,17 +198,23 @@ function buildAppRouter() {
   });
 
   const catchAllRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => shellRoute,
     path: '$',
-    component: HomeRouteComponent,
+    component: HomePage,
   });
 
   const routeTree = rootRoute.addChildren([
-    indexRoute,
+    shellRoute.addChildren([
+      indexRoute,
+      uploadRoute,
+      casesRoute,
+      runsRoute,
+      reportsRoute,
+      catchAllRoute,
+    ]),
     loginRoute,
     termsRoute,
     privacyRoute,
-    catchAllRoute,
   ]);
 
   return createRouter({
