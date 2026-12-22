@@ -268,3 +268,16 @@ This document is the chronological log of all architectural, library, schema, an
   2. Every import creates a new project named after the API, because the design has no project picker.
   3. A link is opened by the browser. Sites that block this need the file to be uploaded.
 - **Consequences**: Adding a project picker later changes only `generateTests.ts` and one step.
+
+---
+
+### DEC-020: Encrypted Session Cookie
+- **Date**: 2026-12-22
+- **Related Task**: TASK-014
+- **Question**: Where does the frontend keep the session?
+- **Decision**: Memo asked for encrypted cookies (2026-12-22). The session is encrypted with AES-GCM and saved in the `drag_session` cookie (`SameSite=Strict`, `Secure` on HTTPS, 7 days). The key stays in IndexedDB and cannot be exported.
+- **Rationale**: The saved token cannot be read from the cookie or used in another browser.
+- **Consequences**:
+  - Only the backend can hide a token from scripts, with an `HttpOnly` cookie. Until then, a script injected into the page could still use the session. See the request in `TASKS.md`.
+  - Browsers without Web Crypto or IndexedDB keep the session in memory only. This includes plain HTTP on any host except localhost.
+  - The access token lasts 15 minutes and there is no refresh endpoint yet, so calls that need it fail after that until the next sign-in.

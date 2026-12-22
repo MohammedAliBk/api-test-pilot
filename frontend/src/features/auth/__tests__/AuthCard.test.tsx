@@ -125,26 +125,48 @@ describe('AuthCard Component', () => {
     expect(passwordInput).toHaveAttribute('type', 'password');
   });
 
-  it('displays RFC 7807 problem details error alert', () => {
+  it('shows a refused sign-in under the password', () => {
     render(
       <AuthCard
         mode="signin"
         onToggleMode={vi.fn()}
         onSubmit={vi.fn()}
-        problemDetails={{
-          title: 'Invalid Credentials',
-          detail: 'The email address or password provided is incorrect.',
-          status: 401,
-        }}
+        problemDetails={{ title: 'Invalid email or password.', status: 401 }}
+      />
+    );
+
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Invalid email or password.');
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+  });
+
+  it('shows an email that is taken under the email', () => {
+    render(
+      <AuthCard
+        mode="signup"
+        onToggleMode={vi.fn()}
+        onSubmit={vi.fn()}
+        problemDetails={{ title: 'User already exists.', status: 409 }}
+      />
+    );
+
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(/already exists/);
+  });
+
+  it('shows a problem without a field above the button', () => {
+    render(
+      <AuthCard
+        mode="signin"
+        onToggleMode={vi.fn()}
+        onSubmit={vi.fn()}
+        problemDetails={{ title: 'Network Error', detail: 'Failed to fetch', status: 0 }}
       />
     );
 
     const alert = screen.getByRole('alert');
-    expect(alert).toBeInTheDocument();
-    expect(screen.getByText('Invalid Credentials')).toBeInTheDocument();
-    expect(
-      screen.getByText('The email address or password provided is incorrect.')
-    ).toBeInTheDocument();
+    expect(alert).toHaveTextContent('Failed to fetch');
+    expect(alert.nextElementSibling).toBe(screen.getByRole('button', { name: 'Sign in' }));
   });
 
   it('shows loading spinner and disables submit button when isLoading is true', () => {

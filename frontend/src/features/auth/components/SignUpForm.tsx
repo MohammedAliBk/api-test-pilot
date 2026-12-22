@@ -4,6 +4,8 @@ import { useForm, type DefaultValues } from 'react-hook-form';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { signUpSchema, type SignUpFormValues } from '../schemas/authSchemas';
+import { useServerErrors } from '../hooks/useServerErrors';
+import type { SplitProblem } from '../problem';
 import { AuthField, FieldError } from './AuthField';
 import { LegalLinks } from './LegalLinks';
 import { SubmitButton } from './SubmitButton';
@@ -12,14 +14,24 @@ const EMPTY: DefaultValues<SignUpFormValues> = { displayName: '', email: '', pas
 
 export interface SignUpFormProps {
   isLoading: boolean;
+  /** Messages of the server, by field. */
+  fieldErrors: SplitProblem['fields'];
+  /** A message that belongs to no field. */
+  alert?: React.ReactNode;
   onSubmit: (values: SignUpFormValues) => Promise<void>;
 }
 
-export const SignUpForm: React.FC<SignUpFormProps> = ({ isLoading, onSubmit }) => {
+export const SignUpForm: React.FC<SignUpFormProps> = ({
+  isLoading,
+  fieldErrors,
+  alert,
+  onSubmit,
+}) => {
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
     defaultValues: EMPTY,
   });
+  useServerErrors(form, fieldErrors, isLoading);
 
   return (
     <Form {...form}>
@@ -38,7 +50,7 @@ export const SignUpForm: React.FC<SignUpFormProps> = ({ isLoading, onSubmit }) =
           label="Password"
           type="password"
           autoComplete="new-password"
-          hint="At least 8 characters, with a capital letter and a number or symbol."
+          hint="At least 8 characters, with a capital and a small letter, a number and a symbol."
           disabled={isLoading}
         />
         <FormField
@@ -65,6 +77,7 @@ export const SignUpForm: React.FC<SignUpFormProps> = ({ isLoading, onSubmit }) =
             </FormItem>
           )}
         />
+        {alert}
         <SubmitButton isLoading={isLoading} label="Create account" loadingLabel="Creating account" />
       </form>
     </Form>

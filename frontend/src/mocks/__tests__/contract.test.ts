@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api';
-import { TOKEN_KEY } from '@/features/auth/hooks/useAuth';
+import { clearSession, setSession } from '@/lib/session';
 import { CASE_MS, QUEUE_MS, resetDb } from '../db';
 import { server } from '../node';
 
@@ -12,7 +12,7 @@ beforeEach(() => {
 afterEach(() => {
   server.resetHandlers();
   server.events.removeAllListeners();
-  localStorage.clear();
+  clearSession();
   vi.useRealTimers();
 });
 afterAll(() => server.close());
@@ -52,7 +52,7 @@ async function startRun() {
 
 describe('apiClient', () => {
   it('sends the stored token as a bearer header', async () => {
-    localStorage.setItem(TOKEN_KEY, 'test-token');
+    void setSession({ user: { id: '1', email: 'dev@example.com' }, token: 'test-token' });
     let header: string | null = null;
     server.events.on('request:start', ({ request }) => {
       header = request.headers.get('Authorization');

@@ -50,6 +50,7 @@ frontend/
     ├── features/                            # Feature slices (auth, import, legal)
     ├── hooks/                               # Custom application hooks
     ├── lib/                                 # Utilities (cn helper, query client, API client)
+    │   ├── session/                         # Encrypted session cookie
     │   ├── openapi/                         # OpenAPI and Swagger document reader
     │   └── utils.ts                         # Class merging utility (clsx + tailwind-merge)
     ├── mocks/                               # MSW handlers and sample data (development and tests only)

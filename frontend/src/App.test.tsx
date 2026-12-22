@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
-import { USER_KEY } from './features/auth';
+import { clearSession, setSession } from './lib/session';
 
 function renderWithProviders(ui: React.ReactElement) {
   const queryClient = new QueryClient({
@@ -16,7 +16,7 @@ function renderWithProviders(ui: React.ReactElement) {
 
 describe('App Root Harness (TanStack Router)', () => {
   beforeEach(() => {
-    localStorage.clear();
+    clearSession();
     window.history.replaceState({}, '', '/');
     document.documentElement.removeAttribute('data-theme');
   });
@@ -36,14 +36,9 @@ describe('App Root Harness (TanStack Router)', () => {
   });
 
   it('renders HomePage in AppShell with logged-in user name and email in NavUser after authentication', async () => {
-    localStorage.setItem(
-      USER_KEY,
-      JSON.stringify({
-        id: 'usr-101',
-        email: 'memo@example.com',
-        displayName: 'Mohamed Essam',
-      })
-    );
+    void setSession({
+      user: { id: 'usr-101', email: 'memo@example.com', displayName: 'Mohamed Essam' },
+    });
 
     renderWithProviders(<App />);
 
@@ -61,10 +56,9 @@ describe('App Root Harness (TanStack Router)', () => {
   });
 
   it('collapses and reopens the sidebar with the button beside the logo', async () => {
-    localStorage.setItem(
-      USER_KEY,
-      JSON.stringify({ id: '1', email: 'dev@example.com', displayName: 'Demo User' })
-    );
+    void setSession({
+      user: { id: '1', email: 'dev@example.com', displayName: 'Demo User' },
+    });
     const { container } = renderWithProviders(<App />);
     await screen.findByRole('link', { name: /Drag API/ });
     const sidebar = container.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!;
@@ -77,10 +71,9 @@ describe('App Root Harness (TanStack Router)', () => {
   });
 
   it('opens each app screen from the sidebar and marks it as current', async () => {
-    localStorage.setItem(
-      USER_KEY,
-      JSON.stringify({ id: 'usr-101', email: 'dev@example.com', displayName: 'Demo User' })
-    );
+    void setSession({
+      user: { id: 'usr-101', email: 'dev@example.com', displayName: 'Demo User' },
+    });
     renderWithProviders(<App />);
 
     for (const [link, heading, path] of [

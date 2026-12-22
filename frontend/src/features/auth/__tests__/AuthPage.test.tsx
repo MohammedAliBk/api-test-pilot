@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthPage } from '@/pages/AuthPage';
+import { clearSession, setSession } from '@/lib/session';
 
 function renderWithProviders(ui: React.ReactElement) {
   const queryClient = new QueryClient({
@@ -15,7 +16,7 @@ function renderWithProviders(ui: React.ReactElement) {
 
 describe('AuthPage Feature Integration', () => {
   beforeEach(() => {
-    localStorage.clear();
+    clearSession();
   });
 
   it('renders auth layout and signin form initially', () => {
@@ -37,14 +38,9 @@ describe('AuthPage Feature Integration', () => {
   });
 
   it('never renders a demo sign-out card inside the authentication view', () => {
-    localStorage.setItem(
-      'api_test_pilot_user',
-      JSON.stringify({
-        id: 'usr-999',
-        email: 'dev@example.com',
-        displayName: 'Test Pilot Lead',
-      })
-    );
+    void setSession({
+      user: { id: 'usr-999', email: 'dev@example.com', displayName: 'Test Pilot Lead' },
+    });
 
     renderWithProviders(<AuthPage />);
 
@@ -61,5 +57,34 @@ describe('AuthPage Feature Integration', () => {
   it('leaves the animation out on small screens', () => {
     const { container } = renderWithProviders(<AuthPage />);
     expect(container.querySelector('canvas')).toBeNull();
+  });
+
+  it('shows what the backend refused under its field', async () => {
+    const originalFetch = global.fetch;
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: 'Validation failed.',
+          errors: [{ propertyName: 'Email', errorMessage: 'Email format is invalid.' }],
+        }),
+        { status: 400 }
+      )
+    );
+    try {
+      renderWithProviders(<AuthPage />);
+      fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mona Adel' } });
+      fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'mona@example.com' } });
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'P@ssword123' } });
+      fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email format is invalid.')
+      );
+      expect(screen.queryByText('Validation failed.')).not.toBeInTheDocument();
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 });

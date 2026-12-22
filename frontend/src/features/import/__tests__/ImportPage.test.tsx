@@ -4,9 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import App from '@/App';
-import { USER_KEY } from '@/features/auth';
 import { db, resetDb } from '@/mocks/db';
 import { server } from '@/mocks/node';
+import { clearSession, setSession } from '@/lib/session';
 
 const SPEC = {
   openapi: '3.0.3',
@@ -24,12 +24,12 @@ const SPEC = {
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 beforeEach(() => {
   resetDb();
-  localStorage.setItem(USER_KEY, JSON.stringify({ id: '1', email: 'dev@example.com', displayName: 'Demo User' }));
+  void setSession({ user: { id: '1', email: 'dev@example.com', displayName: 'Demo User' } });
   window.history.replaceState({}, '', '/upload');
 });
 afterEach(() => {
   server.resetHandlers();
-  localStorage.clear();
+  clearSession();
 });
 afterAll(() => server.close());
 

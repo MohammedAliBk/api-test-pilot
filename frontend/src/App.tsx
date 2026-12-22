@@ -8,15 +8,9 @@ import {
 } from '@tanstack/react-router';
 import { HomePage, AuthPage, ComingSoonPage, ImportPage } from './pages';
 import { AppShell } from './components/layout/AppShell';
-import {
-  authApi,
-  clearStoredSession,
-  getStoredUser,
-  TOKEN_KEY,
-  USER_KEY,
-  type User,
-} from './features/auth';
+import { authApi, type User } from './features/auth';
 import { LegalPage, type LegalPageId } from './features/legal';
+import { clearSession, getSession, setSession } from './lib/session';
 import { navigateTo, registerNavigateHandler, type AppRoutePath } from './lib/navigation';
 
 interface AuthSessionContextValue {
@@ -213,7 +207,7 @@ export default function App() {
     normalizeInitialUrl();
   }, []);
 
-  const [currentUser, setCurrentUser] = useState<User | null>(() => getStoredUser());
+  const [currentUser, setCurrentUser] = useState<User | null>(() => getSession()?.user ?? null);
   const router = useMemo(() => buildAppRouter(), []);
 
   useEffect(() => {
@@ -255,14 +249,15 @@ export default function App() {
 
   // Refresh profile details from /api/Auth/me when a valid token exists
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = getSession()?.token;
     if (!token) return;
 
     let cancelled = false;
     authApi
       .getMe(token)
       .then((profile) => {
-        if (cancelled || !profile?.email) return;
+        // A sign-out while waiting has to win over this answer.
+        if (cancelled || !profile?.email || getSession()?.token !== token) return;
         const updatedUser: User = {
           id: profile.id || currentUser?.id || profile.email,
           email: profile.email,
@@ -272,7 +267,7 @@ export default function App() {
             profile.email.split('@')[0],
           avatarUrl: profile.avatarUrl || currentUser?.avatarUrl,
         };
-        localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+        void setSession({ user: updatedUser, token });
         setCurrentUser(updatedUser);
       })
       .catch(() => {
@@ -285,7 +280,7 @@ export default function App() {
   }, []);
 
   const handleSignOut = () => {
-    clearStoredSession();
+    clearSession();
     setCurrentUser(null);
     navigateTo('/login', { replace: true });
   };

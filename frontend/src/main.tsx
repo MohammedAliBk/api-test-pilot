@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
+import { restoreSession } from './lib/session';
 import './globals.css';
 
 const queryClient = new QueryClient({
@@ -19,7 +20,7 @@ async function enableMocks(): Promise<void> {
   await worker.start({ onUnhandledRequest: 'bypass' });
 }
 
-void enableMocks().then(() => {
+void Promise.all([enableMocks(), restoreSession()]).then(() => {
   ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>

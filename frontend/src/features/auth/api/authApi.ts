@@ -39,6 +39,27 @@ async function safeFetch(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
+/**
+ * The backend sends validation errors as a list of `{ propertyName, errorMessage }`.
+ * ProblemDetails groups them by field instead, so both become the second form.
+ */
+function readErrors(errors: unknown): ProblemDetails['errors'] {
+  if (!errors || typeof errors !== 'object') return undefined;
+  const entries: [string, unknown][] = Array.isArray(errors)
+    ? errors.map((e: Record<string, unknown> | null) => [
+        String(e?.propertyName ?? ''),
+        e?.errorMessage,
+      ])
+    : Object.entries(errors);
+
+  const grouped: Record<string, string[]> = {};
+  for (const [field, value] of entries) {
+    const messages = [value].flat().filter((m): m is string => typeof m === 'string');
+    if (messages.length) grouped[field] = [...(grouped[field] ?? []), ...messages];
+  }
+  return Object.keys(grouped).length ? grouped : undefined;
+}
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let problem: ProblemDetails;
@@ -54,7 +75,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
         detail:
           (body.detail as string) ||
           (body.title && body.message ? (body.message as string) : undefined),
-        errors: body.errors as Record<string, string[]> | undefined,
+        errors: readErrors(body.errors),
       };
     } catch {
       problem = {

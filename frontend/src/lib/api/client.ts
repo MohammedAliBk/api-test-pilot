@@ -1,10 +1,10 @@
 import createClient, { type Middleware } from 'openapi-fetch';
-import { TOKEN_KEY } from '@/features/auth/hooks/useAuth';
+import { getSession } from '@/lib/session';
 import type { paths } from './schema.gen';
 
 const authMiddleware: Middleware = {
   onRequest({ request }) {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = getSession()?.token;
     if (token) request.headers.set('Authorization', `Bearer ${token}`);
     return request;
   },

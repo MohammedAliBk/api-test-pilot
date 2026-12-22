@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { clearSession as clearStoredSession, getSession, setSession } from '@/lib/session';
 import { authApi, AuthApiError } from '../api/authApi';
 import type {
   AuthMode,
@@ -9,9 +10,6 @@ import type {
   RegisterCredentials,
   User,
 } from '../types';
-
-export const TOKEN_KEY = 'api_test_pilot_token';
-export const USER_KEY = 'api_test_pilot_user';
 
 function parseJwtClaims(token?: string): Record<string, unknown> {
   if (!token || typeof token !== 'string') return {};
@@ -75,22 +73,8 @@ export function normalizeAuthUser(
   };
 }
 
-export function getStoredUser(): User | null {
-  try {
-    const saved = localStorage.getItem(USER_KEY);
-    return saved ? (JSON.parse(saved) as User) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function clearStoredSession(): void {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-}
-
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(() => getStoredUser());
+  const [user, setUser] = useState<User | null>(() => getSession()?.user ?? null);
 
   const [mode, setMode] = useState<AuthMode>('signin');
   const [problemDetails, setProblemDetails] = useState<ProblemDetails | null>(null);
@@ -98,10 +82,7 @@ export function useAuth() {
   const saveSession = useCallback(
     (auth: AuthResponse, fallback?: { email?: string; displayName?: string }): User => {
       const normalizedUser = normalizeAuthUser(auth, fallback);
-      if (auth?.token) {
-        localStorage.setItem(TOKEN_KEY, auth.token);
-      }
-      localStorage.setItem(USER_KEY, JSON.stringify(normalizedUser));
+      void setSession({ user: normalizedUser, token: auth?.token });
       setUser(normalizedUser);
       setProblemDetails(null);
       return normalizedUser;

@@ -1,9 +1,6 @@
-export interface User {
-  id: string;
-  email: string;
-  displayName?: string;
-  avatarUrl?: string;
-}
+import type { SessionUser } from '@/lib/session';
+
+export type User = SessionUser;
 
 export interface AuthResponse {
   token: string;

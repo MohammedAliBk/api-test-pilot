@@ -19,6 +19,7 @@ This registry tracks all engineering tasks for the API Test Pilot frontend.
 | TASK-012 | Sign-in Redesign | READY_FOR_REVIEW | feat/fe-sign-in-redesign | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-011 |
 | TASK-013 | Legal Pages Redesign | READY_FOR_REVIEW | feat/fe-legal-redesign | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-011 |
 | TASK-004 | Import API Page | READY_FOR_REVIEW | feat/fe-import-api | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-006, TASK-011 |
+| TASK-014 | Registration Fix & Encrypted Session | READY_FOR_REVIEW | fix/fe-auth-session | 0.0.1-alpha | 2026-12-22 | 2026-12-22 | TASK-012 |
 
 ---
 
@@ -54,3 +55,4 @@ Requests for shared contracts or infrastructure outside `frontend/`:
 | 2026-10-25 | DevOps (Mohamed Ali, Mohamed Samir) | CI/CD & Docker | Handover guide provided for frontend Dockerfile multi-stage build, Nginx SPA routing, and GitHub Actions CI workflow (see `docs/summaries/DEVOPS_INTEGRATION_HANDOVER.md`). | PENDING |
 | 2026-11-18 | Backend (Ahmed Mohamed) | Auth / MediatR & CORS | Fix MediatR DI assembly scanning for `RegisterCommand` and enable CORS preflight (`OPTIONS`) on auth endpoints (Issue [#6](https://github.com/MohammedAliBk/api-test-pilot/issues/6)). Fixes committed to `origin/Init-service` (`de06686`, `a50618e`). Remote database connection in progress. | IN_PROGRESS |
 | 2026-12-22 | Backend (Ahmed Mohamed) | API Contracts | Confirm the three list endpoints and two assumptions in `docs/architecture/api-contract.md`, and serialise enums as strings. | PENDING |
+| 2026-12-22 | Backend (Ahmed Mohamed) | Auth | Set the session as an `HttpOnly`, `Secure`, `SameSite` cookie, and add `POST /api/auth/refresh` and `POST /api/auth/logout` (DEC-020). | PENDING |

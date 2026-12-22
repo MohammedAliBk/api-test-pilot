@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { splitProblem } from '../problem';
 import type { AuthMode, ProblemDetails } from '../types';
 import { GoogleIcon } from './GoogleIcon';
 import { LegalLinks } from './LegalLinks';
@@ -66,6 +67,11 @@ export const AuthCard: React.FC<AuthCardProps> = ({
   onClearProblem,
 }) => {
   const copy = COPY[mode];
+  const { fields, general } = useMemo(
+    () => splitProblem(problemDetails, mode),
+    [problemDetails, mode]
+  );
+  const alert = general && <Problem problem={general} />;
 
   const submit = async (data: Parameters<AuthCardProps['onSubmit']>[0]) => {
     onClearProblem?.();
@@ -83,8 +89,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({
         <p className="text-muted-foreground">{copy.description}</p>
       </div>
 
-      {problemDetails && <Problem problem={problemDetails} />}
-
       {/* Off until the team turns Google sign-in on. */}
       <Button type="button" variant="outline" size="lg" className="w-full" disabled onClick={onGoogleSSO}>
         <GoogleIcon />
@@ -97,10 +101,12 @@ export const AuthCard: React.FC<AuthCardProps> = ({
       </div>
 
       {mode === 'signin' ? (
-        <SignInForm isLoading={isLoading} onSubmit={submit} />
+        <SignInForm isLoading={isLoading} fieldErrors={fields} alert={alert} onSubmit={submit} />
       ) : (
         <SignUpForm
           isLoading={isLoading}
+          fieldErrors={fields}
+          alert={alert}
           onSubmit={({ email, password, displayName }) => submit({ email, password, displayName })}
         />
       )}
