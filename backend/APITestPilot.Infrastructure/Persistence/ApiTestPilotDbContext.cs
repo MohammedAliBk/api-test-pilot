@@ -26,6 +26,7 @@ public sealed class APITestPilotDbContext : DbContext, IAPITestPilotDbContext
     public DbSet<AssertionResult> AssertionResults => Set<AssertionResult>();
     public DbSet<TestCaseExtraction> TestCaseExtractions => Set<TestCaseExtraction>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<EmailVerificationOtp> EmailVerificationOtps => Set<EmailVerificationOtp>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

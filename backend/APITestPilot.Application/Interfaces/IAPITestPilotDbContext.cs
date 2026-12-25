@@ -23,6 +23,7 @@ public interface IAPITestPilotDbContext
     DbSet<AssertionResult> AssertionResults { get; }
     DbSet<TestCaseExtraction> TestCaseExtractions { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<EmailVerificationOtp> EmailVerificationOtps { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

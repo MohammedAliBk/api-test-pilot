@@ -11,9 +11,11 @@ public class User
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool IsEmailVerified { get; set; }
     public byte[] RowVersion { get; set; } = [];
     public ICollection<Project> OwnedProjects { get; set; } = new List<Project>();
     public ICollection<TestSuite> CreatedTestSuites { get; set; } = new List<TestSuite>();
     public ICollection<TestRun> StartedTestRuns { get; set; } = new List<TestRun>();
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+    public ICollection<EmailVerificationOtp> EmailVerificationOtps { get; set; } = new List<EmailVerificationOtp>();
 }

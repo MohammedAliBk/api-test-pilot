@@ -1,9 +1,11 @@
 using APITestPilot.Application.Features.Auth.Commands;
 using APITestPilot.Application.Features.Auth.DTOs;
+using APITestPilot.RateLimiting;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace APITestPilot.Controllers;
 
@@ -48,8 +50,8 @@ public class AuthController : ControllerBase
     /// 1. Validates the request payload using FluentValidation.
     /// 2. Checks that the email address is not already in use.
     /// 3. Hashes the password with BCrypt Enhanced.
-    /// 4. Persists the new `User` record and an initial `RefreshToken`.
-    /// 5. Returns a signed JWT access token and a refresh token.
+    /// 4. Persists the new `User` record (`IsEmailVerified = false`) and a 6-digit OTP hash.
+    /// 5. Sends the OTP verification email via Mailtrap.
     ///
     /// **Example request:**
     /// ```json
@@ -70,15 +72,15 @@ public class AuthController : ControllerBase
     /// </param>
     /// <param name="cancellationToken">Token to cancel the asynchronous operation.</param>
     /// <returns>
-    /// An <see cref="AuthResponse"/> containing the JWT access token, refresh token,
-    /// refresh token expiry, and a <see cref="UserDto"/> with safe user details.
+    /// A <see cref="RegisterResponse"/> confirming that the OTP was sent to the user's email.
     /// </returns>
-    /// <response code="200">Registration succeeded. Returns tokens and user info.</response>
+    /// <response code="200">Registration succeeded. Verification OTP sent to email.</response>
     /// <response code="400">Validation failed — invalid email format, missing fields, or password too short.</response>
     /// <response code="409">Conflict — the email address is already registered.</response>
     /// <response code="500">Unexpected server error during registration.</response>
+    [EnableRateLimiting(ApiRateLimitingPolicies.StrictQuota)]
     [HttpPost("register")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -110,6 +112,207 @@ public class AuthController : ControllerBase
             _logger.LogError(ex, "Unexpected error during registration.");
             return StatusCode(StatusCodes.Status500InternalServerError,
                 new { message = "An error occurred during registration." });
+        }
+    }
+
+    // ─── POST /api/auth/verify-otp ────────────────────────────────────────────
+
+    /// <summary>
+    /// Verifies a newly registered user's 6-digit email OTP and issues authentication tokens.
+    /// </summary>
+    /// <param name="command">Verification payload containing email and 6-digit OTP code.</param>
+    /// <param name="cancellationToken">Token to cancel the asynchronous operation.</param>
+    /// <returns>
+    /// An <see cref="AuthResponse"/> containing the JWT access token, refresh token,
+    /// refresh token expiry, and <see cref="UserDto"/>.
+    /// </returns>
+    /// <response code="200">OTP verified. Returns tokens, user info, and sends welcome email.</response>
+    /// <response code="400">Validation failed — invalid email or OTP format.</response>
+    /// <response code="401">Unauthorized — invalid, expired, or exhausted OTP.</response>
+    /// <response code="409">Conflict — email is already verified.</response>
+    /// <response code="500">Unexpected server error during OTP verification.</response>
+    [EnableRateLimiting(ApiRateLimitingPolicies.StrictQuota)]
+    [HttpPost("verify-otp")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpCommand command, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _sender.Send(command, cancellationToken);
+            return Ok(result);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new
+            {
+                message = "Validation failed.",
+                errors = ex.Errors.Select(e => new { e.PropertyName, e.ErrorMessage })
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error during OTP verification.");
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = "An error occurred during OTP verification." });
+        }
+    }
+
+    // ─── POST /api/auth/resend-otp ────────────────────────────────────────────
+
+    /// <summary>
+    /// Resends a fresh 6-digit email verification OTP to an unverified user.
+    /// </summary>
+    /// <param name="command">Payload containing the user's registered email.</param>
+    /// <param name="cancellationToken">Token to cancel the asynchronous operation.</param>
+    /// <returns>A <see cref="RegisterResponse"/> confirming the new OTP was sent.</returns>
+    /// <response code="200">New OTP sent to the user's email.</response>
+    /// <response code="400">Validation failed — invalid email format.</response>
+    /// <response code="401">Unauthorized — no active account found for the email.</response>
+    /// <response code="409">Conflict — email is already verified or resend cooldown is active.</response>
+    /// <response code="500">Unexpected server error while resending OTP.</response>
+    [EnableRateLimiting(ApiRateLimitingPolicies.StrictQuota)]
+    [HttpPost("resend-otp")]
+    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ResendOtp([FromBody] ResendOtpCommand command, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _sender.Send(command, cancellationToken);
+            return Ok(result);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new
+            {
+                message = "Validation failed.",
+                errors = ex.Errors.Select(e => new { e.PropertyName, e.ErrorMessage })
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error while resending OTP.");
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = "An error occurred while resending OTP." });
+        }
+    }
+
+    // ─── POST /api/auth/forgot-password ───────────────────────────────────────
+
+    /// <summary>
+    /// Initiates a password reset by sending a 6-digit OTP (valid for 5 minutes) to a registered email.
+    /// </summary>
+    /// <param name="command">Payload containing the user's registered email.</param>
+    /// <param name="cancellationToken">Token to cancel the asynchronous operation.</param>
+    /// <returns>A <see cref="RegisterResponse"/> confirming the password reset OTP was sent.</returns>
+    /// <response code="200">Password reset OTP sent to the registered email.</response>
+    /// <response code="400">Validation failed — invalid email format.</response>
+    /// <response code="404">Not Found — no active account is registered with this email.</response>
+    /// <response code="409">Conflict — resend cooldown is active.</response>
+    /// <response code="500">Unexpected server error while sending password reset OTP.</response>
+    [EnableRateLimiting(ApiRateLimitingPolicies.StrictQuota)]
+    [HttpPost("forgot-password")]
+    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordCommand command, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _sender.Send(command, cancellationToken);
+            return Ok(result);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new
+            {
+                message = "Validation failed.",
+                errors = ex.Errors.Select(e => new { e.PropertyName, e.ErrorMessage })
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error during forgot-password.");
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = "An error occurred while processing the password reset request." });
+        }
+    }
+
+    // ─── POST /api/auth/reset-password ────────────────────────────────────────
+
+    /// <summary>
+    /// Verifies the 5-minute password reset OTP and updates the user's password.
+    /// </summary>
+    /// <param name="command">Payload containing email, 6-digit OTP code, new password, and confirmation.</param>
+    /// <param name="cancellationToken">Token to cancel the asynchronous operation.</param>
+    /// <returns>A <see cref="ResetPasswordResponse"/> confirming the password was updated.</returns>
+    /// <response code="200">Password reset succeeded.</response>
+    /// <response code="400">Validation failed — invalid email, OTP format, weak password, or mismatch.</response>
+    /// <response code="401">Unauthorized — invalid, expired, or exhausted password reset OTP.</response>
+    /// <response code="500">Unexpected server error during password reset.</response>
+    [EnableRateLimiting(ApiRateLimitingPolicies.ApiGeneral)]
+    [HttpPost("reset-password")]
+    [ProducesResponseType(typeof(ResetPasswordResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordCommand command, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _sender.Send(command, cancellationToken);
+            return Ok(result);
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new
+            {
+                message = "Validation failed.",
+                errors = ex.Errors.Select(e => new { e.PropertyName, e.ErrorMessage })
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error during reset-password.");
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = "An error occurred while resetting the password." });
         }
     }
 
@@ -153,6 +356,7 @@ public class AuthController : ControllerBase
     /// <response code="400">Validation failed — email or password field is empty or malformed.</response>
     /// <response code="401">Unauthorized — email not found, account inactive, or password incorrect.</response>
     /// <response code="500">Unexpected server error during login.</response>
+    [EnableRateLimiting(ApiRateLimitingPolicies.ApiGeneral)]
     [HttpPost("login")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -236,6 +440,7 @@ public class AuthController : ControllerBase
     /// <response code="400">Validation failed — the <c>idToken</c> field is missing or empty.</response>
     /// <response code="401">Unauthorized — the Firebase token is invalid, expired, or revoked.</response>
     /// <response code="500">Unexpected server error during Firebase authentication.</response>
+    [EnableRateLimiting(ApiRateLimitingPolicies.StrictQuota)]
     [HttpPost("firebase-login")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -305,6 +510,7 @@ public class AuthController : ControllerBase
     /// <response code="200">Returns the authenticated user's identity claims from the JWT.</response>
     /// <response code="401">Unauthorized — no token provided, token is invalid, or token has expired.</response>
     [Authorize]
+    [EnableRateLimiting(ApiRateLimitingPolicies.ApiGeneral)]
     [HttpGet("me")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

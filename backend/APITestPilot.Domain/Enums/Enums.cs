@@ -19,4 +19,5 @@ namespace APITestPilot.Domain.Enums
     public enum OnFailureAction { Stop, Continue }
     public enum ExtractionSource { ResponseBody, ResponseHeader }
     public enum ScenarioType { HappyPath, Boundary, Negative, Security, Concurrency, Validation }
+    public enum OtpPurpose { EmailVerification, PasswordReset }
 }

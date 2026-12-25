@@ -1,5 +1,6 @@
 using APITestPilot.Application.Interfaces;
 using APITestPilot.Infrastructure.Identity;
+using APITestPilot.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,9 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IFirebaseAuthService, FirebaseAuthService>();
+
+        // OpenAPI Spec Services
+        services.AddScoped<IOpenApiParserService, OpenApiParserService>();
 
         return services;
     }

@@ -84,9 +84,21 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<string>("BaseUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
                     b.Property<string>("ContentHash")
                         .IsRequired()
                         .HasColumnType("char(64)");
+
+                    b.Property<int>("EndpointsCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("EndpointsSummaryJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Format")
                         .IsRequired()
@@ -110,16 +122,33 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("PlannerWarningsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SecuritySchemesJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("SourceFileName")
                         .HasMaxLength(260)
                         .HasColumnType("nvarchar(260)");
 
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
                     b.Property<string>("SpecificationJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("VersionNumber")
                         .HasColumnType("int");
@@ -136,6 +165,8 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId", "VersionNumber")
                         .IsUnique();
+
+                    b.HasIndex("UserId", "ImportedAt");
 
                     b.ToTable("ApiSpecifications", null, t =>
                         {
@@ -187,6 +218,56 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                     b.ToTable("AssertionResults", null, t =>
                         {
                             t.HasCheckConstraint("CK_AssertionResults_Status", "[Status] IN ('Passed','Failed','Skipped','Error')");
+                        });
+                });
+
+            modelBuilder.Entity("APITestPilot.Domain.Entities.EmailVerificationOtp", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<int>("AttemptCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("OtpHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)")
+                        .HasDefaultValue("EmailVerification");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Purpose", "CreatedAt");
+
+                    b.ToTable("EmailVerificationOtps", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmailVerificationOtps_Purpose", "[Purpose] IN ('EmailVerification','PasswordReset')");
                         });
                 });
 
@@ -935,6 +1016,9 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("InvolvedEndpointsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("IsArchived")
                         .HasColumnType("bit");
 
@@ -997,6 +1081,9 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsEmailVerified")
+                        .HasColumnType("bit");
+
                     b.Property<string>("PasswordHash")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1037,7 +1124,14 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("APITestPilot.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Project");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("APITestPilot.Domain.Entities.AssertionResult", b =>
@@ -1057,6 +1151,17 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
                     b.Navigation("TestAssertion");
 
                     b.Navigation("TestResult");
+                });
+
+            modelBuilder.Entity("APITestPilot.Domain.Entities.EmailVerificationOtp", b =>
+                {
+                    b.HasOne("APITestPilot.Domain.Entities.User", "User")
+                        .WithMany("EmailVerificationOtps")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("APITestPilot.Domain.Entities.Endpoint", b =>
@@ -1332,6 +1437,8 @@ namespace APITestPilot.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("APITestPilot.Domain.Entities.User", b =>
                 {
                     b.Navigation("CreatedTestSuites");
+
+                    b.Navigation("EmailVerificationOtps");
 
                     b.Navigation("OwnedProjects");
 

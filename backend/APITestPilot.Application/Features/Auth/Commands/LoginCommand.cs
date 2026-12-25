@@ -57,6 +57,11 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponse>
             throw new UnauthorizedAccessException("Invalid email or password.");
         }
 
+        if (!user.IsEmailVerified)
+        {
+            throw new UnauthorizedAccessException("Email is not verified. Please verify your account with the OTP sent to your email.");
+        }
+
         var (rawRefreshToken, tokenHash, expiresAt) = _jwtTokenGenerator.GenerateRefreshToken();
         var refreshToken = new RefreshToken
         {

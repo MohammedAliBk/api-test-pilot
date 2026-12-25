@@ -11,37 +11,35 @@ public record RegisterCommand(
     string Email,
     string Password,
     string DisplayName
-) : IRequest<AuthResponse>;
+) : IRequest<RegisterResponse>;
 
-public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthResponse>
+public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterResponse>
 {
     private readonly IAPITestPilotDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
-    private readonly IJwtTokenGenerator _jwtTokenGenerator;
+    private readonly IEmailService _emailService;
     private readonly IValidator<RegisterCommand> _validator;
 
     public RegisterCommandHandler(
         IAPITestPilotDbContext context,
         IPasswordHasher passwordHasher,
-        IJwtTokenGenerator jwtTokenGenerator,
+        IEmailService emailService,
         IValidator<RegisterCommand> validator)
     {
         _context = context;
         _passwordHasher = passwordHasher;
-        _jwtTokenGenerator = jwtTokenGenerator;
+        _emailService = emailService;
         _validator = validator;
     }
 
-    public async Task<AuthResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
+    public async Task<RegisterResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        // 1. Request Validation via FluentValidation
         var validationResult = await _validator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
             throw new ValidationException(validationResult.Errors);
         }
 
-        // 2. Business Logic: Check Email Uniqueness
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
 
         var emailExists = await _context.Users
@@ -52,8 +50,8 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthRespo
             throw new InvalidOperationException($"User with email '{request.Email}' already exists.");
         }
 
-        // 3. Create User and Security Tokens
         var passwordHash = _passwordHasher.HashPassword(request.Password);
+        var now = DateTime.UtcNow;
 
         var user = new User
         {
@@ -62,33 +60,32 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthRespo
             DisplayName = request.DisplayName.Trim(),
             PasswordHash = passwordHash,
             AuthProvider = "Local",
-            CreatedAt = DateTime.UtcNow,
-            IsActive = true
+            CreatedAt = now,
+            IsActive = true,
+            IsEmailVerified = false
         };
 
         _context.Users.Add(user);
 
-        var (rawRefreshToken, tokenHash, expiresAt) = _jwtTokenGenerator.GenerateRefreshToken();
-        var refreshToken = new RefreshToken
+        var otpCode = OtpHelper.GenerateOtpCode();
+        var otp = new EmailVerificationOtp
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
-            TokenHash = tokenHash,
-            CreatedAt = DateTime.UtcNow,
-            ExpiresAt = expiresAt
+            OtpHash = OtpHelper.HashOtp(otpCode),
+            CreatedAt = now,
+            ExpiresAt = now.AddMinutes(OtpHelper.OtpExpiryMinutes),
+            AttemptCount = 0
         };
 
-        _context.RefreshTokens.Add(refreshToken);
-
+        _context.EmailVerificationOtps.Add(otp);
         await _context.SaveChangesAsync(cancellationToken);
 
-        var token = _jwtTokenGenerator.GenerateToken(user);
+        await _emailService.SendOtpEmailAsync(user.Email, user.DisplayName, otpCode, cancellationToken);
 
-        return new AuthResponse(
-            Token: token,
-            RefreshToken: rawRefreshToken,
-            RefreshTokenExpiresAt: expiresAt,
-            User: new UserDto(user.Id, user.Email, user.DisplayName, user.AuthProvider)
+        return new RegisterResponse(
+            Email: user.Email,
+            Message: "Registration successful. Please check your email for the 6-digit verification code."
         );
     }
 }

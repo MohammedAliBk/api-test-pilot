@@ -1,5 +1,8 @@
 using APITestPilot.Application;
+using APITestPilot.Application.Interfaces;
 using APITestPilot.Infrastructure.Persistence;
+using APITestPilot.Infrastructure.Services;
+using APITestPilot.RateLimiting;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -77,6 +80,17 @@ builder.Services.AddCors(options =>
 
 
 // ─── 2. Application & Infrastructure Services ─────────────────────────────────
+builder.Services.Configure<MailtrapSettings>(builder.Configuration.GetSection(MailtrapSettings.SectionName));
+builder.Services.AddHttpClient<IEmailService, MailtrapEmailService>();
+builder.Services.AddHttpClient(SpecDownloader.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+})
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false
+});
+builder.Services.AddScoped<ISpecDownloader, SpecDownloader>();
 builder.Services.AddApplication();
 builder.Services.AddPersistence(builder.Configuration);
 
@@ -99,9 +113,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
+builder.Services.AddApiRateLimiting(builder.Configuration);
 
-// ─── 4. OpenAPI — powers Scalar ───────────────────────────────────────────────
-builder.Services.AddOpenApi();
+// ─── 4. Swagger UI + Scalar (powered by Swashbuckle OpenAPI JSON) ─────────────
 
 // ─── 5. Swagger UI (classic) with XML docs + JWT Bearer ───────────────────────
 builder.Services.AddSwaggerGen(options =>
@@ -160,16 +174,6 @@ using (var scope = app.Services.CreateScope())
 
 if (app.Environment.IsDevelopment() || app.Environment.IsProduction())
 {
-    // ── Scalar  →  http://localhost:{port}/scalar/v1 ──────────────────────────
-    app.MapOpenApi();
-    app.MapScalarApiReference(options =>
-    {
-        options.Title              = "API Test Pilot";
-        options.Theme              = ScalarTheme.DeepSpace;
-        options.DefaultHttpClient  = new(ScalarTarget.CSharp, ScalarClient.HttpClient);
-        options.AddPreferredSecuritySchemes(new[] { "Bearer" });
-    });
-
     // ── Swagger UI  →  http://localhost:{port}/swagger ───────────────────────
     app.UseSwagger();
     app.UseSwaggerUI(options =>
@@ -177,11 +181,22 @@ if (app.Environment.IsDevelopment() || app.Environment.IsProduction())
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "API Test Pilot v1");
         options.DisplayRequestDuration();
     });
+
+    // ── Scalar  →  http://localhost:{port}/scalar/v1 ──────────────────────────
+    app.MapScalarApiReference(options =>
+    {
+        options.Title              = "API Test Pilot";
+        options.Theme              = ScalarTheme.DeepSpace;
+        options.DefaultHttpClient  = new(ScalarTarget.CSharp, ScalarClient.HttpClient);
+        options.AddPreferredSecuritySchemes(new[] { "Bearer" });
+        options.OpenApiRoutePattern = "/swagger/{documentName}/swagger.json";
+    });
 }
 
 app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 app.Run();

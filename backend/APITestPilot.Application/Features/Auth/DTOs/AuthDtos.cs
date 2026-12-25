@@ -28,3 +28,21 @@ public record LoginRequest(
 public record FirebaseLoginRequest(
     string IdToken
 );
+
+public record RegisterResponse(
+    string Email,
+    string Message
+);
+
+public record VerifyOtpRequest(
+    string Email,
+    string OtpCode
+);
+
+public record ResendOtpRequest(
+    string Email
+);
+
+public record ResetPasswordResponse(
+    string Message
+);

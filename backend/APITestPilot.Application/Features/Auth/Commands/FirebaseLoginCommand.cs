@@ -4,6 +4,7 @@ using APITestPilot.Domain.Entities;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace APITestPilot.Application.Features.Auth.Commands;
 
@@ -16,17 +17,23 @@ public class FirebaseLoginCommandHandler : IRequestHandler<FirebaseLoginCommand,
     private readonly IAPITestPilotDbContext _context;
     private readonly IFirebaseAuthService _firebaseAuthService;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
+    private readonly IEmailService _emailService;
     private readonly IValidator<FirebaseLoginCommand>? _validator;
+    private readonly ILogger<FirebaseLoginCommandHandler> _logger;
 
     public FirebaseLoginCommandHandler(
         IAPITestPilotDbContext context,
         IFirebaseAuthService firebaseAuthService,
         IJwtTokenGenerator jwtTokenGenerator,
+        IEmailService emailService,
+        ILogger<FirebaseLoginCommandHandler> logger,
         IValidator<FirebaseLoginCommand>? validator = null)
     {
         _context = context;
         _firebaseAuthService = firebaseAuthService;
         _jwtTokenGenerator = jwtTokenGenerator;
+        _emailService = emailService;
+        _logger = logger;
         _validator = validator;
     }
 
@@ -64,6 +71,8 @@ public class FirebaseLoginCommandHandler : IRequestHandler<FirebaseLoginCommand,
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail, cancellationToken);
         }
 
+        var isNewUser = false;
+
         if (user != null)
         {
             if (string.IsNullOrEmpty(user.FirebaseUid))
@@ -76,6 +85,7 @@ public class FirebaseLoginCommandHandler : IRequestHandler<FirebaseLoginCommand,
                 user.DisplayName = firebaseUser.Name;
             }
 
+            user.IsEmailVerified = true;
             user.UpdatedAt = DateTime.UtcNow;
         }
         else
@@ -97,10 +107,12 @@ public class FirebaseLoginCommandHandler : IRequestHandler<FirebaseLoginCommand,
                 AuthProvider = "Firebase",
                 PasswordHash = null,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = true
+                IsActive = true,
+                IsEmailVerified = true
             };
 
             _context.Users.Add(user);
+            isNewUser = true;
         }
 
         var (rawRefreshToken, tokenHash, expiresAt) = _jwtTokenGenerator.GenerateRefreshToken();
@@ -115,6 +127,18 @@ public class FirebaseLoginCommandHandler : IRequestHandler<FirebaseLoginCommand,
 
         _context.RefreshTokens.Add(refreshToken);
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (isNewUser && !string.IsNullOrWhiteSpace(firebaseUser.Email))
+        {
+            try
+            {
+                await _emailService.SendWelcomeEmailAsync(user.Email, user.DisplayName, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to send welcome email to new Firebase user {Email}.", user.Email);
+            }
+        }
 
         var token = _jwtTokenGenerator.GenerateToken(user);
 

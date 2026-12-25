@@ -52,17 +52,26 @@ public sealed class ApiSpecificationConfiguration : IEntityTypeConfiguration<Api
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).HasDefaultValueSql("NEWSEQUENTIALID()");
         b.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        b.Property(x => x.SourceType).HasMaxLength(20);
         b.Property(x => x.SourceFileName).HasMaxLength(260);
+        b.Property(x => x.SourceUrl).HasMaxLength(2048);
         b.Property(x => x.Format).HasMaxLength(20).IsRequired();
         b.Property(x => x.OpenApiVersion).HasMaxLength(20);
         b.Property(x => x.ApiTitle).HasMaxLength(200);
         b.Property(x => x.ApiVersion).HasMaxLength(80);
+        b.Property(x => x.BaseUrl).HasMaxLength(2048);
         b.Property(x => x.SpecificationJson).HasColumnType("nvarchar(max)").IsRequired();
+        b.Property(x => x.EndpointsCount).HasDefaultValue(0);
+        b.Property(x => x.EndpointsSummaryJson).HasColumnType("nvarchar(max)");
+        b.Property(x => x.SecuritySchemesJson).HasColumnType("nvarchar(max)");
+        b.Property(x => x.PlannerWarningsJson).HasColumnType("nvarchar(max)");
         b.Property(x => x.ContentHash).HasColumnType("char(64)").IsRequired();
         b.Property(x => x.ImportedAt).HasColumnType("datetime2(3)").HasDefaultValueSql("SYSUTCDATETIME()");
         // IsActive: no HasDefaultValue(true) (see UserConfiguration).
         b.HasOne(x => x.Project).WithMany(x => x.ApiSpecifications).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.ProjectId, x.ImportedAt });
+        b.HasIndex(x => new { x.UserId, x.ImportedAt });
         b.HasIndex(x => new { x.ProjectId, x.ContentHash });                       // not unique: duplicate check is done in code
         b.HasIndex(x => new { x.ProjectId, x.VersionNumber }).IsUnique();          // v1, v2, v3 ... per project
         b.HasIndex(x => x.ProjectId).IsUnique().HasFilter("[IsActive] = 1");       // only one active spec per project
@@ -169,6 +178,7 @@ public sealed class TestSuiteConfiguration : IEntityTypeConfiguration<TestSuite>
         b.Property(x => x.Name).HasMaxLength(160).IsRequired();
         b.Property(x => x.Description).HasMaxLength(1000);
         b.Property(x => x.IsParallelSafe).HasDefaultValue(true);
+        b.Property(x => x.InvolvedEndpointsJson).HasColumnType("nvarchar(max)");
         b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)").HasDefaultValueSql("SYSUTCDATETIME()");
         b.Property(x => x.UpdatedAt).HasColumnType("datetime2(3)");
         b.HasOne(x => x.Project).WithMany(x => x.TestSuites).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
@@ -388,5 +398,29 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
          .WithMany(u => u.RefreshTokens)
          .HasForeignKey(x => x.UserId)
          .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class EmailVerificationOtpConfiguration : IEntityTypeConfiguration<EmailVerificationOtp>
+{
+    public void Configure(EntityTypeBuilder<EmailVerificationOtp> b)
+    {
+        b.ToTable("EmailVerificationOtps", t =>
+        {
+            t.HasCheckConstraint("CK_EmailVerificationOtps_Purpose", $"[Purpose] IN ({EnumSql.InList<OtpPurpose>()})");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).HasDefaultValueSql("NEWSEQUENTIALID()");
+        b.Property(x => x.Purpose).HasConversion<string>().HasMaxLength(30).IsUnicode(false).HasDefaultValue(OtpPurpose.EmailVerification).IsRequired();
+        b.Property(x => x.OtpHash).HasMaxLength(64).IsUnicode(false).IsRequired();
+        b.Property(x => x.CreatedAt).HasColumnType("datetime2(3)").HasDefaultValueSql("SYSUTCDATETIME()");
+        b.Property(x => x.ExpiresAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.ConsumedAt).HasColumnType("datetime2(3)");
+        b.Property(x => x.AttemptCount).HasDefaultValue(0);
+        b.HasOne(x => x.User)
+         .WithMany(u => u.EmailVerificationOtps)
+         .HasForeignKey(x => x.UserId)
+         .OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.UserId, x.Purpose, x.CreatedAt });
     }
 }

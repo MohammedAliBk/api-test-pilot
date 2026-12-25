@@ -7,6 +7,7 @@ public class TestSuite
     public string Name { get; set; } = null!;
     public string? Description { get; set; }
     public bool IsParallelSafe { get; set; } = true;
+    public string? InvolvedEndpointsJson { get; set; }
     public Guid CreatedByUserId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
